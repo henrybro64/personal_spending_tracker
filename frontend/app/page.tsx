@@ -1012,6 +1012,53 @@ const useStyles = makeStyles({
 type DashboardStyles = ReturnType<typeof useStyles>;
 type DashboardFormatters = ReturnType<typeof createFormatters>;
 
+function DashboardMetricCards({
+  styles,
+  locale,
+  activeCurrencyLabel,
+  metricCards,
+  preview = false,
+}: Readonly<{
+  styles: DashboardStyles;
+  locale: ReturnType<typeof useLocale>["locale"];
+  activeCurrencyLabel: string;
+  metricCards: MetricCard[];
+  preview?: boolean;
+}>) {
+  return (
+    <div className={styles.metricGrid} data-testid="dashboard-metric-grid">
+      {metricCards.slice(0, 3).map((metricCard) => (
+        <div
+          className={
+            preview
+              ? mergeClasses(styles.metricCard, styles.previewMetricCard)
+              : styles.metricCard
+          }
+          key={metricCard.label}
+        >
+          <div className={styles.metricAccent} />
+          <div className={styles.metricLabel}>{metricCard.label}</div>
+          <div
+            className={
+              preview
+                ? mergeClasses(styles.metricValue, styles.previewMetricValue)
+                : styles.metricValue
+            }
+          >
+            {metricCard.value}
+          </div>
+          <div className={styles.metricContext}>
+            {translate(locale, "metricDisplayCurrencyHintTemplate", {
+              currency: activeCurrencyLabel,
+            })}
+          </div>
+          <Body1 className={styles.metricHint}>{metricCard.hint}</Body1>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function DashboardCharts({
   styles,
   locale,
@@ -2311,34 +2358,13 @@ export default function HomePage() {
               />
               {dashboardView !== null ? (
                 <div className={styles.pilotMain}>
-                  <div className={styles.metricGrid} data-testid="dashboard-metric-grid">
-                    {metricCards.slice(0, 3).map((metricCard) => (
-                      <div
-                        className={mergeClasses(
-                          styles.metricCard,
-                          styles.previewMetricCard
-                        )}
-                        key={metricCard.label}
-                      >
-                        <div className={styles.metricAccent} />
-                        <div className={styles.metricLabel}>{metricCard.label}</div>
-                        <div
-                          className={mergeClasses(
-                            styles.metricValue,
-                            styles.previewMetricValue
-                          )}
-                        >
-                          {metricCard.value}
-                        </div>
-                        <div className={styles.metricContext}>
-                          {translate(locale, "metricDisplayCurrencyHintTemplate", {
-                            currency: activeCurrencyLabel,
-                          })}
-                        </div>
-                        <Body1 className={styles.metricHint}>{metricCard.hint}</Body1>
-                      </div>
-                    ))}
-                  </div>
+                  <DashboardMetricCards
+                    activeCurrencyLabel={activeCurrencyLabel}
+                    locale={locale}
+                    metricCards={metricCards}
+                    preview
+                    styles={styles}
+                  />
 
                   <DashboardCharts
                     activeCurrency={activeCurrency}
@@ -2375,21 +2401,12 @@ export default function HomePage() {
             </div>
           ) : dashboardView === null ? null : (
           <>
-          <div className={styles.metricGrid} data-testid="dashboard-metric-grid">
-            {metricCards.slice(0, 3).map((metricCard) => (
-              <div className={styles.metricCard} key={metricCard.label}>
-                <div className={styles.metricAccent} />
-                <div className={styles.metricLabel}>{metricCard.label}</div>
-                <div className={styles.metricValue}>{metricCard.value}</div>
-                <div className={styles.metricContext}>
-                  {translate(locale, "metricDisplayCurrencyHintTemplate", {
-                    currency: activeCurrencyLabel,
-                  })}
-                </div>
-                <Body1 className={styles.metricHint}>{metricCard.hint}</Body1>
-              </div>
-            ))}
-          </div>
+          <DashboardMetricCards
+            activeCurrencyLabel={activeCurrencyLabel}
+            locale={locale}
+            metricCards={metricCards}
+            styles={styles}
+          />
 
           <DashboardCharts
             activeCurrency={activeCurrency}

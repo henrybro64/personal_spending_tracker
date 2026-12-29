@@ -1,6 +1,6 @@
 # AI Agent Handoff
 
-_Last updated: 2026-12-29, after the Quick facts filtered count and e2e mock cleanup for issue #109_
+_Last updated: 2026-12-29, after the SonarQube duplication fix for PR #111_
 
 ## Task objective
 
@@ -21,9 +21,8 @@ described that work as uncommitted.
 
 ## Current status
 
-**Stage 1 and Stage 2 are committed and pushed.** PR #111 is open. The Quick
-facts Transactions count now follows filters, and the e2e mocks were
-deduplicated. The owner asked to commit and push those fixes.
+**Stage 1 and Stage 2 are committed and pushed.** PR #111 is open. The owner
+asked to commit and push the SonarQube duplication fix.
 
 Branch: `feat/issue-109-fluent-ui-pilot`
 
@@ -35,33 +34,43 @@ Pushed commits:
 - `349e87d4` — Fix Fluent dashboard overflow, links, and Quick facts review findings (#109).
 - `07231661` — Fix Fluent preview keyboard tags, metric sizing, and client links (#109).
 - `b00efb9a` — Replace deprecated preview action Links and stabilize the title-actions test (#109).
+- `2f83984b` — Show the filtered Quick facts transaction count and dedupe e2e mocks (#109).
 
-Working tree after this fix:
+Working tree after this commit: clean.
 
-- Modified: `frontend/app/page.tsx`,
-  `frontend/app/dashboard-pilot/quick-facts.ts`,
-  `frontend/tests/quick-facts.test.ts`,
-  `frontend/tests/e2e/appearance.spec.ts`,
-  `frontend/tests/e2e/tablet-layout.spec.ts`,
-  `frontend/tests/e2e/support/dashboard.ts`, this file
+## What SonarQube reported
+
+The Sonar window is still showing the last successful analysis, commit
+`b00efb9a`. Quality gate failed on **3.4% duplicated lines on new code**
+(required ≤ 3.0%): 82 duplicated lines, 16 blocks, about 2.4k new lines.
+
+Largest new-code clones:
+
+- `frontend/tests/e2e/appearance.spec.ts`: 54 lines. The Fluent dark and
+  Fluent light reload tests were copies of each other.
+- `frontend/app/page.tsx`: 22 lines. Preview and Classic metric cards were
+  copies of each other.
+
+The later analysis of `2f83984b` did not finish. SonarCloud failed it because
+the organization is on the free 50,000-line plan:
+
+```
+Current LOC usage is: 39896. LOC count in this analysis: 10126.
+```
+
+`39896` is the Stock Ticker project. `39896 + 10126 = 50022`, 22 lines over
+the cap. A later push can fail the same way even if duplication is under 3%.
 
 ## What this fix did
 
-Preview appearances only. Classic does not use the Quick facts panel.
+1. `appearance.spec.ts` now shares `expectPreviewAppearanceSurvivesReload`
+   between the Fluent dark and Fluent light reload tests. The test names and
+   assertions are unchanged.
+2. `page.tsx` now renders both Classic and preview metric cards through
+   `DashboardMetricCards`. Classic still uses `metricCard` / `metricValue`.
+   Preview still adds `previewMetricCard` / `previewMetricValue`.
 
-1. Quick facts **Transactions** now uses
-   `filteredTransactionCount(metrics.selection_coverage, summary.number_of_transactions)`,
-   which is `Math.round(selection_coverage * number_of_transactions)`. Missing,
-   NaN, or zero inputs return `0`, never `NaN`. It does not use
-   `sortedTransactions.length`.
-2. Unit tests cover 1649 total with 1, 7, 823 and 1649 matches, 0 matches, and
-   an empty dashboard.
-3. An e2e test changes the mock when the request has a search filter. Before
-   the count fix, the search still showed `1,649` instead of `7`.
-4. `tablet-layout.spec.ts` now imports `mockDashboardData` from
-   `support/dashboard.ts`. `mockEmptyDashboardData` and `mockReviewDashboard`
-   share `buildDashboardView`. The repeated client-navigation check in
-   `appearance.spec.ts` is `expectClientNavigation`.
+The 12 new Sonar issues do not fail the quality gate.
 
 ## Testing (real results, 2026-12-29)
 
@@ -92,24 +101,29 @@ tsc exit: 0
 
 ```
 Running 63 tests using 5 workers
-  63 passed (39.8s)
+  63 passed (43.6s)
 ```
 
-Before the count fix, the new search e2e failed with:
+Local `python3.12 -m pytest -q` failed 7 backup/restore script tests with
+`gzip: ... uploads.tar.gz: trailing garbage ignored`. Those files were not
+changed. GitHub Actions backend for `2f83984b` passed.
 
-```
-Expected: "7"
-Received: "1,649"
-```
+Browser check: `http://localhost:3000/` showed the sign-in card. The backend
+was not running, so the dashboard metric cards were not opened in the
+interactive browser. Playwright covered Classic layout, Fluent preview
+metrics, and both appearance reload tests.
 
 ## Open items
 
 - Not checked: DevTools rendered fonts on macOS/Windows.
 - Not checked: axe or measured contrast ratios for body text.
-- Do not open a PR, merge, or deploy unless asked.
+- SonarCloud cannot re-analyze this PR until the organization is under the
+  50,000-line cap, or this analysis stays at or under 10,104 lines.
+- Do not merge or deploy unless asked.
 
 ## Next steps
 
-1. Owner reviews PR #111.
+1. Watch whether SonarCloud analysis of this push fails again on the line
+   cap.
 2. Keep #109 open until the pilot decision is made.
 3. After the pilot: keep, adjust, or drop the preview layout.

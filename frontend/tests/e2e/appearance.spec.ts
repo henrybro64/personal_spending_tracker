@@ -49,6 +49,33 @@ async function openSettings(page: Page) {
   await expect(page.getByTestId("settings-appearance")).toBeVisible();
 }
 
+async function expectPreviewAppearanceSurvivesReload(
+  page: Page,
+  radioName: "Fluent dark (preview)" | "Fluent light (preview)",
+  appearance: "fluent-dark" | "fluent-light",
+  background: string
+) {
+  await openSettings(page);
+  await page.getByRole("radio", { name: radioName }).check();
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-appearance",
+    appearance
+  );
+  await expect
+    .poll(async () =>
+      page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+    )
+    .toBe(background);
+
+  await page.reload();
+  await expect(page.getByTestId("settings-appearance")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-appearance",
+    appearance
+  );
+  await expect(page.getByRole("radio", { name: radioName })).toBeChecked();
+}
+
 test("default appearance is Classic", async ({ page }) => {
   await mockAuthenticatedSession(page);
   await mockDashboardData(page);
@@ -63,27 +90,12 @@ test("default appearance is Classic", async ({ page }) => {
 test("Settings switches to Fluent dark and the choice survives reload", async ({
   page,
 }) => {
-  await openSettings(page);
-  await page.getByRole("radio", { name: "Fluent dark (preview)" }).check();
-  await expect(page.locator("html")).toHaveAttribute(
-    "data-appearance",
-    "fluent-dark"
+  await expectPreviewAppearanceSurvivesReload(
+    page,
+    "Fluent dark (preview)",
+    "fluent-dark",
+    "rgb(31, 31, 31)"
   );
-  await expect
-    .poll(async () =>
-      page.evaluate(() => getComputedStyle(document.body).backgroundColor)
-    )
-    .toBe("rgb(31, 31, 31)");
-
-  await page.reload();
-  await expect(page.getByTestId("settings-appearance")).toBeVisible();
-  await expect(page.locator("html")).toHaveAttribute(
-    "data-appearance",
-    "fluent-dark"
-  );
-  await expect(
-    page.getByRole("radio", { name: "Fluent dark (preview)" })
-  ).toBeChecked();
 });
 
 test("Fluent dark reload does not paint a Classic provider frame", async ({
@@ -146,27 +158,12 @@ test("Fluent dark reload does not paint a Classic provider frame", async ({
 test("Settings switches to Fluent light and the choice survives reload", async ({
   page,
 }) => {
-  await openSettings(page);
-  await page.getByRole("radio", { name: "Fluent light (preview)" }).check();
-  await expect(page.locator("html")).toHaveAttribute(
-    "data-appearance",
-    "fluent-light"
+  await expectPreviewAppearanceSurvivesReload(
+    page,
+    "Fluent light (preview)",
+    "fluent-light",
+    "rgb(245, 245, 245)"
   );
-  await expect
-    .poll(async () =>
-      page.evaluate(() => getComputedStyle(document.body).backgroundColor)
-    )
-    .toBe("rgb(245, 245, 245)");
-
-  await page.reload();
-  await expect(page.getByTestId("settings-appearance")).toBeVisible();
-  await expect(page.locator("html")).toHaveAttribute(
-    "data-appearance",
-    "fluent-light"
-  );
-  await expect(
-    page.getByRole("radio", { name: "Fluent light (preview)" })
-  ).toBeChecked();
 });
 
 test("Settings can switch back to Classic", async ({ page }) => {
