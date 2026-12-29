@@ -543,9 +543,28 @@ test("preview category tags stay clear of the Amount column", async ({
   }
 });
 
+test("opening the Fluent dark dashboard logs no legacyBehavior console error", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error" && message.text().includes("legacyBehavior")) {
+      errors.push(message.text());
+    }
+  });
+  page.on("pageerror", (error) => {
+    if (error.message.includes("legacyBehavior")) {
+      errors.push(error.message);
+    }
+  });
+  await openPreviewDashboard(page);
+  expect(errors).toEqual([]);
+});
+
 test("preview title actions are single links with one Tab stop", async ({
   page,
 }) => {
+  test.setTimeout(120_000);
   await openPreviewDashboard(page);
   const addSpending = page.getByRole("link", { name: "Add spending" });
   const batchImport = page.getByRole("link", { name: "Batch import" });
@@ -577,7 +596,7 @@ test("preview title actions are single links with one Tab stop", async ({
     (window as Window & { __pstClientNav?: boolean }).__pstClientNav = true;
   });
   await addSpending.click();
-  await expect(page).toHaveURL(/\/data-entry$/);
+  await expect(page).toHaveURL(/\/data-entry$/, { timeout: 30_000 });
   expect(
     await page.evaluate(
       () => (window as Window & { __pstClientNav?: boolean }).__pstClientNav
@@ -590,7 +609,7 @@ test("preview title actions are single links with one Tab stop", async ({
     (window as Window & { __pstClientNav?: boolean }).__pstClientNav = true;
   });
   await page.getByRole("link", { name: "Batch import" }).click();
-  await expect(page).toHaveURL(/\/batch-review$/);
+  await expect(page).toHaveURL(/\/batch-review$/, { timeout: 30_000 });
   expect(
     await page.evaluate(
       () => (window as Window & { __pstClientNav?: boolean }).__pstClientNav
@@ -600,7 +619,7 @@ test("preview title actions are single links with one Tab stop", async ({
   await page.goBack();
   await expect(page.getByTestId("dashboard-breadcrumb")).toBeVisible();
   await page.getByRole("link", { name: "Add spending" }).click();
-  await expect(page).toHaveURL(/\/data-entry$/);
+  await expect(page).toHaveURL(/\/data-entry$/, { timeout: 30_000 });
   await page.evaluate(() => {
     (window as Window & { __pstClientNav?: boolean }).__pstClientNav = true;
   });

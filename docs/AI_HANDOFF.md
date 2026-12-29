@@ -1,6 +1,6 @@
 # AI Agent Handoff
 
-_Last updated: 2026-12-29, after the second Stage 2 review fixes for issue #109_
+_Last updated: 2026-12-29, after removing deprecated Next.js Link legacyBehavior for issue #109_
 
 ## Task objective
 
@@ -21,8 +21,8 @@ described that work as uncommitted.
 
 ## Current status
 
-**Stage 1 and Stage 2 are committed and pushed.** A second round of Stage 2
-review fixes is implemented. The owner asked to commit and push those fixes.
+**Stage 1 and Stage 2 are committed and pushed.** The preview title actions now
+use plain Next.js Links. The owner asked to commit and push those fixes.
 
 Branch: `feat/issue-109-fluent-ui-pilot`
 
@@ -32,37 +32,31 @@ Pushed commits:
 - `740ef1b3` — Fix Fluent preview flash, storage access, and Stage 1 review findings (#109).
 - `2e71cda9` — Add the Fluent dashboard pilot layout without changing Classic (#109).
 - `349e87d4` — Fix Fluent dashboard overflow, links, and Quick facts review findings (#109).
+- `07231661` — Fix Fluent preview keyboard tags, metric sizing, and client links (#109).
 
-Working tree after the second Stage 2 review fixes:
+Working tree after the Link `legacyBehavior` fix:
 
-- Modified: `frontend/app/page.tsx`,
-  `frontend/app/dashboard-pilot/page-header.tsx`,
-  `frontend/app/dashboard-pilot/quick-facts-panel.tsx`,
-  `frontend/app/dashboard-pilot/category-tag.tsx`,
+- Modified: `frontend/app/dashboard-pilot/page-header.tsx`,
   `frontend/tests/e2e/appearance.spec.ts`, this file
 
-## What the second Stage 2 review fixes did
+## What this fix did
 
 Preview appearances only. Classic dashboard screenshots at 1440px and 390px
 still match the pre-fix Classic shots with **0 changed pixels**.
 
-1. Dismissible Quick facts filter tags are in the Tab order again.
-   `tabIndex={-1}` remains only on the non-dismissible range tag. A new e2e
-   test applies Spend with Tab and Enter, then Tabs to the Spend tag and
-   removes it with Enter. It uses no mouse and no `.focus()` call. Before the
-   fix, Tab never reached the tag (`tabIndex` was `-1`).
-2. Each dismissible tag's accessible name is exactly `Clear <name>`
-   (`清除<name>` in zh-Hant). Before the fix it was `Spend Clear Spend`.
-3. Preview metric amounts size to the card with
-   `min(30px, calc(100cqi / 8.75))`. Measured `NT$16,054,332.80` sizes:
-   1440px 24.3px, 1280px 18.2px, 1024px 22.2px, 768px 23.7px, 390px 30px.
-   The amount stayed inside the card at every review width.
-4. Preview category tags wrap on word boundaries only. At 390px the preview
-   table is at least 560px wide so the Category column has room, the full
-   name stays in `title`, and the tag does not overlap Amount.
-5. Add spending, Batch import, and the breadcrumb use Next.js client
-   navigation. Each remains one link with one Tab stop. The e2e test keeps a
-   `window` marker across those navigations.
+1. **Add spending** and **Batch import** are plain Next.js `<Link>` elements.
+   `legacyBehavior` and `passHref` are gone. Each link is styled with
+   `makeStyles` and Fluent tokens to match the previous medium button: 32px
+   high, 96px minimum width, 14px semibold text, 4px corners, the same
+   colors, hover and pressed states, and a `createFocusOutlineStyle` keyboard
+   outline. There is no Fluent `<Button>` inside the link and no
+   `router.push`. Client navigation, one Tab stop, and Cmd/Ctrl-click still
+   work.
+2. The title-actions e2e test now uses `test.setTimeout(120_000)` and a
+   30-second timeout on the `/data-entry` and `/batch-review` URL checks.
+3. A new e2e test opens the Fluent dark dashboard and fails if the console
+   logs an error containing `legacyBehavior`. Before the Link fix, that test
+   failed with Next.js's deprecation error.
 
 ## Testing (real results, 2026-12-29)
 
@@ -92,12 +86,15 @@ tsc exit: 0
 `npm run test:e2e`
 
 ```
-Running 61 tests using 5 workers
-  61 passed (51.9s)
+Running 62 tests using 5 workers
+  62 passed (46.7s)
 ```
 
-Before the keyboard fix, the new Tab/Enter test failed on the accessible name
-(`Spend Clear Spend`) and Tab could not reach the Spend tag.
+Before the Link fix, the new console test failed with:
+
+```
+`legacyBehavior` is deprecated and will be removed in a future release.
+```
 
 ## Open items
 
@@ -107,6 +104,6 @@ Before the keyboard fix, the new Tab/Enter test failed on the accessible name
 
 ## Next steps
 
-1. Owner reviews the second Stage 2 review fixes on this branch.
+1. Owner reviews the Link `legacyBehavior` fix on this branch.
 2. Do not open a PR unless asked.
 3. After the pilot: keep, adjust, or drop the preview layout.
