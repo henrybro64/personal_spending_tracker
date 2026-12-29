@@ -231,3 +231,23 @@ export async function mockFilteredCountDashboard(page: Page) {
     });
   });
 }
+
+// Seven categories, so every palette color is on the page.
+export async function mockCategoryPaletteDashboard(page: Page) {
+  const numbers = [1, 2, 3, 4, 5, 6, 7];
+  await mockUploads(page, []);
+  await mockDashboardView(page, () =>
+    buildDashboardView({
+      merchant_breakdown: numbers.map((n) => ({
+        merchant: `MERCHANT ${n}`,
+        total: 100 - n,
+        abs_total: 100 - n,
+      })),
+      category_breakdown: numbers.map((n) => ({
+        category: `Category ${n}`,
+        total: 100 - n,
+        share: 1 / 7,
+      })),
+    })
+  );
+}

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import {
+  mockCategoryPaletteDashboard,
   mockDashboardData,
   mockEmptyDashboardData,
   mockFilteredCountDashboard,
@@ -661,3 +662,76 @@ test("blocked localStorage keeps Classic without errors", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-appearance", "classic");
   expect(errors).toEqual([]);
 });
+
+// Lowest WCAG contrast between each element's own color and what is behind it.
+async function lowestGraphicContrast(page: Page, selector: string) {
+  const elements = page.locator(selector);
+  await expect(elements.first()).toBeVisible();
+  return elements.evaluateAll((nodes) => {
+    const parse = (color: string) => (color.match(/[\d.]+/g) ?? []).map(Number);
+    const luminance = (color: number[]) => {
+      const [r, g, b] = color.slice(0, 3).map((channel) => {
+        const value = channel / 255;
+        return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratios = nodes.map((node) => {
+      const own = luminance(parse(getComputedStyle(node).backgroundColor));
+      let parent = node.parentElement;
+      let behind = [255, 255, 255];
+      while (parent) {
+        const color = parse(getComputedStyle(parent).backgroundColor);
+        if (color.length === 3) {
+          behind = color;
+          break;
+        }
+        parent = parent.parentElement;
+      }
+      const back = luminance(behind);
+      return (Math.max(own, back) + 0.05) / (Math.min(own, back) + 0.05);
+    });
+    return Math.min(...ratios);
+  });
+}
+
+for (const appearance of ["fluent-dark", "fluent-light"] as const) {
+  test(`${appearance} chart colors reach 3:1 and dropdowns use the page font`, async ({
+    page,
+  }) => {
+    await page.addInitScript((value) => {
+      window.localStorage.setItem("spending-tracker-appearance", value);
+    }, appearance);
+    await mockAuthenticatedSession(page);
+    await mockCategoryPaletteDashboard(page);
+    await page.goto("/");
+
+    const dots = '.fui-Tag span[aria-hidden="true"]:empty';
+    const bars = '[data-testid="merchant-bar"]';
+    await expect(page.locator(bars)).toHaveCount(7);
+    expect(await lowestGraphicContrast(page, dots)).toBeGreaterThanOrEqual(3);
+    expect(await lowestGraphicContrast(page, bars)).toBeGreaterThanOrEqual(3);
+
+    const normalBar = await page
+      .locator(bars)
+      .first()
+      .evaluate((node) => getComputedStyle(node).backgroundColor);
+    await page
+      .getByRole("complementary")
+      .getByRole("button", { name: "MERCHANT 1" })
+      .click();
+    await expect(page.locator(bars).first()).not.toHaveCSS(
+      "background-color",
+      normalBar
+    );
+    expect(await lowestGraphicContrast(page, bars)).toBeGreaterThanOrEqual(3);
+
+    const fonts = await page
+      .locator("select")
+      .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).fontFamily));
+    expect(fonts.length).toBeGreaterThan(0);
+    for (const font of fonts) {
+      expect(font).toContain("Segoe UI");
+    }
+  });
+}

@@ -47,6 +47,8 @@ const useAppearanceStyles = makeStyles({
     "--pst-metric-shadow": "0 1px 0 rgba(0, 0, 0, 0.03)",
     "--pst-pie-hole-ring": "0 0 0 1px rgba(0, 0, 0, 0.04)",
     "--pst-preformatted-bg": "rgba(15, 23, 42, 0.04)",
+    "--pst-bar": "var(--colorBrandBackground)",
+    "--pst-bar-selected": "var(--colorPaletteMarigoldBackground2)",
   },
   preview: {
     "--pst-surface-raised": "var(--colorNeutralBackground1)",
@@ -64,6 +66,8 @@ const useAppearanceStyles = makeStyles({
     "--pst-metric-shadow": "none",
     "--pst-pie-hole-ring": "0 0 0 1px var(--colorNeutralStroke2)",
     "--pst-preformatted-bg": "var(--colorNeutralBackground2)",
+    "--pst-bar": "var(--colorCompoundBrandBackground)",
+    "--pst-bar-selected": "var(--colorPaletteDarkOrangeForeground1)",
   },
 });
 

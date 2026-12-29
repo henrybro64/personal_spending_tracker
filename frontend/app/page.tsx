@@ -264,15 +264,16 @@ const emptySummary: SummaryResponse = {
 };
 
 const categoryPalette = ["#6b7dd6", "#2f8f95", "#9a85d1", "#5f95d6", "#5ca87a", "#b38c5a", "#a776b8"];
-// Light preview cards are white; #5ca87a is 2.86:1 there, so this keeps the hue
-// and clears 3:1. Classic and Fluent dark keep the original palette.
+// Light preview dots sit on white and #fafafa. Darker shades of the green, blue
+// and tan keep the hue and clear 3:1 on both. Classic and Fluent dark keep the
+// original palette.
 const categoryPaletteFluentLight = [
   "#6b7dd6",
   "#2f8f95",
   "#9a85d1",
-  "#5f95d6",
+  "#4d86cb",
   "#3f8f62",
-  "#b38c5a",
+  "#a67f4d",
   "#a776b8",
 ];
 
@@ -919,11 +920,11 @@ const useStyles = makeStyles({
   },
   barFill: {
     height: "100%",
-    backgroundColor: tokens.colorBrandBackground,
+    backgroundColor: "var(--pst-bar)",
     ...shorthands.borderRadius("999px"),
   },
   barFillSelected: {
-    backgroundColor: tokens.colorPaletteMarigoldBackground2,
+    backgroundColor: "var(--pst-bar-selected)",
   },
   merchantValue: {
     fontWeight: tokens.fontWeightSemibold,
@@ -1140,6 +1141,7 @@ function DashboardCharts({
                         selectedMerchant === merchantItem.merchant &&
                           styles.barFillSelected
                       )}
+                      data-testid="merchant-bar"
                       style={{
                         width: `${
                           merchantBarMaximum > 0
