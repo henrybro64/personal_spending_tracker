@@ -8,13 +8,15 @@ Create a timestamped backup of PostgreSQL and uploaded statement files.
 Local:
   DATABASE_URL=postgresql://... UPLOAD_DIR=./storage ./scripts/backup-spending-tracker.sh
 
-k3s (also saves the batch-import volume):
+k3s (also saves the batch-import volume; stops the backend briefly):
   KUBECTL='sudo k3s kubectl' ./scripts/backup-spending-tracker.sh --k3s
 EOF
 }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+# shellcheck source=lib-k3s-volumes.sh
+source "$SCRIPT_DIR/lib-k3s-volumes.sh"
 KUBECTL="${KUBECTL:-sudo k3s kubectl}"
 NS="${NAMESPACE:-spending-tracker}"
 MODE="local"
@@ -117,12 +119,27 @@ with tempfile.TemporaryDirectory() as tmp, tarfile.open(fileobj=sys.stdout.buffe
                 tar.add(path, arcname=arcname)
 '
 
+cleanup_k3s_backup() {
+  delete_files_pod
+  if [[ "${backend_paused:-0}" -eq 1 ]]; then
+    start_backend || true
+  fi
+  rm -rf "$backup_dir"
+}
+
 run_k3s_backup() {
   read -r -a kubectl_cmd <<<"$KUBECTL"
   postgres_file="$backup_dir/postgres.sql"
   uploads_archive="$backup_dir/uploads.tar.gz"
-
   batch_archive="$backup_dir/batch.tar.gz"
+  replicas="$(backend_replicas)"
+
+  # Pause writes first so postgres.sql, uploads and batch.tar.gz are one
+  # snapshot. A merge between pg_dump and the SQLite copy would otherwise
+  # mark rows synced that the dump does not contain.
+  trap cleanup_k3s_backup EXIT
+  stop_backend
+  backend_paused=1
 
   # Use the Postgres pod: it has pg_dump in the server's own version. The
   # backend image has no Postgres client tools.
@@ -132,17 +149,24 @@ run_k3s_backup() {
     >"$postgres_file"
   check_dump "$postgres_file"
 
+  start_files_pod
+
   echo "Saving uploaded statements"
-  "${kubectl_cmd[@]}" -n "$NS" exec deployment/backend -c backend -- \
-    sh -c 'cd "${UPLOAD_DIR:-/app/uploads}" && tar -czf - --exclude=./.restore .' >"$uploads_archive"
+  "${kubectl_cmd[@]}" -n "$NS" exec "pod/${FILES_POD}" -c "$FILES_CONTAINER" -- \
+    sh -c 'cd "$1" && tar -czf - --exclude=./.restore .' sh "$upload_dir" >"$uploads_archive"
   gzip -t "$uploads_archive"
 
   echo "Saving batch-import data"
-  "${kubectl_cmd[@]}" -n "$NS" exec deployment/backend -c backend -- \
+  "${kubectl_cmd[@]}" -n "$NS" exec "pod/${FILES_POD}" -c "$FILES_CONTAINER" -- \
     python3 -c "$BATCH_ARCHIVE_PY" /app/batch >"$batch_archive"
   gzip -t "$batch_archive"
 
   write_manifest "$postgres_file" "$uploads_archive" "$batch_archive"
+
+  delete_files_pod
+  echo "Starting the backend"
+  start_backend
+  backend_paused=0
 }
 
 if [[ "$MODE" == "k3s" ]]; then

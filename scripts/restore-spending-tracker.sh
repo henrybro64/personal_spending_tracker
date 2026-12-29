@@ -9,13 +9,15 @@ Local:
   DATABASE_URL=postgresql://... UPLOAD_DIR=./storage \
     ./scripts/restore-spending-tracker.sh backups/20260101T120000Z
 
-k3s:
+k3s (stops the backend until the database and files are restored):
   KUBECTL='sudo k3s kubectl' ./scripts/restore-spending-tracker.sh --k3s backups/20260101T120000Z
 EOF
 }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+# shellcheck source=lib-k3s-volumes.sh
+source "$SCRIPT_DIR/lib-k3s-volumes.sh"
 KUBECTL="${KUBECTL:-sudo k3s kubectl}"
 NS="${NAMESPACE:-spending-tracker}"
 MODE="local"
@@ -73,7 +75,7 @@ done
 confirm() {
   echo "This will overwrite the current database and upload files."
   if [[ "$MODE" == "k3s" ]]; then
-    echo "The backend is stopped while the database is restored."
+    echo "The backend stays stopped until the database and files are restored."
     if [[ -f "$batch_archive" ]]; then
       echo "Batch-import files will be overwritten too."
     else
@@ -139,11 +141,11 @@ restore_local() {
   tar -xzf "$uploads_archive" -C "$upload_dir"
 }
 
-# Replace the contents of a backend directory with an archive. Extracts fully
+# Replace the contents of a volume directory with an archive. Extracts fully
 # before deleting anything, so a failed copy leaves the current files alone.
-restore_backend_dir() {
+restore_volume_dir() {
   local archive="$1" dir="$2"
-  "${kubectl_cmd[@]}" -n "$NS" exec -i deployment/backend -c backend -- sh -c '
+  "${kubectl_cmd[@]}" -n "$NS" exec -i "pod/${FILES_POD}" -c "$FILES_CONTAINER" -- sh -c '
     set -e
     cd "$1"
     rm -rf .restore
@@ -154,57 +156,41 @@ restore_backend_dir() {
     rmdir .restore' sh "$dir" <"$archive"
 }
 
-start_backend() {
+cleanup_k3s_restore() {
   trap - EXIT
-  "${kubectl_cmd[@]}" -n "$NS" scale deployment/backend --replicas="$replicas"
-}
-
-# Not "kubectl wait --for=delete": it can fail when no pod is left to wait for.
-wait_for_backend_to_stop() {
-  local pods deadline=$((SECONDS + 120))
-  while true; do
-    pods="$("${kubectl_cmd[@]}" -n "$NS" get pods -l app.kubernetes.io/name=backend -o name)"
-    if [[ -z "$pods" ]]; then
-      return
-    fi
-    if ((SECONDS >= deadline)); then
-      echo "The backend did not stop within 120 seconds; nothing was changed." >&2
-      exit 1
-    fi
-    sleep 2
-  done
+  delete_files_pod
+  start_backend
 }
 
 restore_k3s() {
   read -r -a kubectl_cmd <<<"$KUBECTL"
-  replicas="$("${kubectl_cmd[@]}" -n "$NS" get deployment backend -o 'jsonpath={.spec.replicas}')"
-  # The files are restored through a running backend pod.
-  if [[ ! "$replicas" =~ ^[1-9][0-9]*$ ]]; then
-    replicas=1
-  fi
+  replicas="$(backend_replicas)"
 
-  echo "Stopping the backend"
-  trap start_backend EXIT
-  "${kubectl_cmd[@]}" -n "$NS" scale deployment/backend --replicas=0
-  wait_for_backend_to_stop
+  trap cleanup_k3s_restore EXIT
+  stop_backend
 
   echo "Restoring the database"
   # The Postgres pod has psql; the backend image does not.
   load_database "${kubectl_cmd[@]}" -n "$NS" exec -i deployment/postgres -c postgres -- \
     sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -q -v ON_ERROR_STOP=1 -o /dev/null'
 
+  # Keep the backend down until the files match the restored database.
+  # Starting it earlier would let a request write rows or PDFs that the
+  # later volume replace would then delete.
+  start_files_pod
+
+  echo "Restoring uploaded statements"
+  restore_volume_dir "$uploads_archive" "$upload_dir"
+  if [[ -f "$batch_archive" ]]; then
+    echo "Restoring batch-import data"
+    restore_volume_dir "$batch_archive" /app/batch
+  fi
+
+  delete_files_pod
   echo "Starting the backend (applies any newer migrations)"
   start_backend
   "${kubectl_cmd[@]}" -n "$NS" rollout status deployment/backend --timeout=180s
-
-  echo "Restoring uploaded statements"
-  upload_dir="$("${kubectl_cmd[@]}" -n "$NS" exec deployment/backend -c backend -- \
-    sh -c 'printf %s "${UPLOAD_DIR:-/app/uploads}"')"
-  restore_backend_dir "$uploads_archive" "$upload_dir"
-  if [[ -f "$batch_archive" ]]; then
-    echo "Restoring batch-import data"
-    restore_backend_dir "$batch_archive" /app/batch
-  fi
+  trap - EXIT
 }
 
 confirm

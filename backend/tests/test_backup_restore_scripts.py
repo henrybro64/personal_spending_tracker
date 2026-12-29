@@ -31,13 +31,27 @@ import os, subprocess, sys
 
 args = sys.argv[3:]  # drop: -n NAMESPACE
 with open(os.environ["FAKE_LOG"], "a") as log:
-    log.write(" ".join(args[:4]).split("\n")[0] + "\n")
+    log.write(" ".join(args[:6]).split("\n")[0] + "\n")
+
+def mapped(value):
+    return (value.replace("/app/batch", os.environ["FAKE_BATCH"])
+                 .replace("/app/uploads", os.environ["FAKE_UPLOADS"]))
 
 if args[:2] == ["get", "deployment"]:
-    print(os.environ.get("FAKE_REPLICAS", "1"), end="")
+    spec = " ".join(args)
+    if "imagePullPolicy" in spec:
+        print("IfNotPresent", end="")
+    elif ".image" in spec:
+        print("personal-spending-tracker-backend:test", end="")
+    else:
+        print(os.environ.get("FAKE_REPLICAS", "1"), end="")
+elif args[:2] == ["get", "configmap"]:
+    print("/app/uploads", end="")
+elif args[0] == "apply":
+    sys.stdin.read()
 elif args[0] == "exec":
     container = args[args.index("-c") + 1]
-    command = [a.replace("/app/batch", os.environ["FAKE_BATCH"]) for a in args[args.index("--") + 1:]]
+    command = [mapped(a) for a in args[args.index("--") + 1:]]
     env = dict(os.environ, PATH=os.environ["FAKE_BACKEND_PATH"], UPLOAD_DIR=os.environ["FAKE_UPLOADS"])
     if container == "postgres":
         env["PATH"] = os.environ["FAKE_POSTGRES_PATH"] + ":" + env["PATH"]
@@ -70,7 +84,7 @@ class App:
         fake.write_text(FAKE_KUBECTL)
         backend_bin = tmp_path / "backend-bin"
         backend_bin.mkdir()
-        for tool in ("sh", "tar", "gzip", "find", "rm", "mkdir", "mv", "rmdir"):
+        for tool in ("sh", "tar", "gzip", "find", "rm", "mkdir", "mv", "rmdir", "sleep"):
             (backend_bin / tool).symlink_to(shutil.which(tool))
         python = backend_bin / "python3"
         python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
@@ -179,8 +193,11 @@ def test_backup_then_restore_over_changed_data(app: App) -> None:
     assert app.state() == saved
     assert app.sql("SELECT to_regclass('added_by_newer_migration')") == [(None,)]
     log = app.log.read_text()
+    helper = "pod/spending-tracker-volume-helper"
     assert log.index("--replicas=0") < log.index("exec -i deployment/postgres")
-    assert log.index("exec -i deployment/postgres") < log.index("--replicas=1")
+    assert log.index("exec -i deployment/postgres") < log.index(helper)
+    assert log.index(helper) < log.rindex("--replicas=1")
+    assert "exec -i deployment/backend" not in log
 
 
 def test_backup_of_a_restored_database_can_be_restored(app: App) -> None:
@@ -203,6 +220,12 @@ def test_backup_is_private_and_complete(app: App) -> None:
     manifest = json.loads((backup / "manifest.json").read_text())
     for key in ("postgres_dump", "uploads_archive", "batch_archive"):
         assert (backup / manifest[key]).stat().st_size > 0
+    log = app.log.read_text()
+    helper = "pod/spending-tracker-volume-helper"
+    assert log.index("--replicas=0") < log.index("exec deployment/postgres")
+    assert log.index("exec deployment/postgres") < log.index(helper)
+    assert log.index(helper) < log.rindex("--replicas=1")
+    assert "exec deployment/backend" not in log
 
 
 def test_truncated_dump_leaves_no_backup(app: App) -> None:
@@ -210,6 +233,7 @@ def test_truncated_dump_leaves_no_backup(app: App) -> None:
     assert result.returncode != 0
     assert "incomplete" in result.stderr
     assert list(app.backups.iterdir()) == []
+    assert app.log.read_text().rstrip().endswith("--replicas=1")
 
 
 def test_connection_lost_during_restore_keeps_current_data(app: App) -> None:
