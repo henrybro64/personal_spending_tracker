@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   Body1,
   Breadcrumb,
@@ -109,9 +110,9 @@ export function DashboardPilotHeader({
     <div className={styles.root}>
       <Breadcrumb data-testid="dashboard-breadcrumb">
         <BreadcrumbItem>
-          <a className={styles.breadcrumbText} href="/">
+          <Link className={styles.breadcrumbText} href="/">
             {translate(locale, "appTitle")}
-          </a>
+          </Link>
         </BreadcrumbItem>
         <BreadcrumbDivider />
         <BreadcrumbItem>
@@ -124,12 +125,16 @@ export function DashboardPilotHeader({
       <div className={styles.titleRow} data-testid="dashboard-title-row">
         <Title1>{translate(locale, "spendingOverviewTitle")}</Title1>
         <div className={styles.actions}>
-          <Button appearance="primary" as="a" href="/data-entry">
-            {translate(locale, "addSpending")}
-          </Button>
-          <Button appearance="secondary" as="a" href="/batch-review">
-            {translate(locale, "batchImport")}
-          </Button>
+          <Link href="/data-entry" legacyBehavior passHref>
+            <Button appearance="primary" as="a">
+              {translate(locale, "addSpending")}
+            </Button>
+          </Link>
+          <Link href="/batch-review" legacyBehavior passHref>
+            <Button appearance="secondary" as="a">
+              {translate(locale, "batchImport")}
+            </Button>
+          </Link>
           <div className={styles.switchRow}>
             <Body1 className={styles.switchLabel}>
               {translate(locale, "currencyUsd")}

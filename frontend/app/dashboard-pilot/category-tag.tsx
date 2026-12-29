@@ -12,8 +12,10 @@ const useStyles = makeStyles({
     marginLeft: "4px",
   },
   primaryText: {
+    maxWidth: "100%",
     whiteSpace: "normal",
-    overflowWrap: "anywhere",
+    overflowWrap: "normal",
+    wordBreak: "normal",
   },
   dot: {
     width: "8px",

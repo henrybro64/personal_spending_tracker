@@ -296,15 +296,18 @@ export function QuickFactsPanel(props: QuickFactsPanelProps) {
               {filterTags.map((tag) => (
                 <Tag
                   appearance="outline"
+                  aria-label={
+                    tag.onDismiss
+                      ? translate(props.locale, "quickFactsDismissFilter", {
+                          name: tag.label,
+                        })
+                      : undefined
+                  }
                   dismissible={Boolean(tag.onDismiss)}
                   dismissIcon={
                     tag.onDismiss
                       ? {
-                          "aria-label": translate(
-                            props.locale,
-                            "quickFactsDismissFilter",
-                            { name: tag.label }
-                          ),
+                          "aria-hidden": true,
                         }
                       : undefined
                   }
@@ -318,7 +321,7 @@ export function QuickFactsPanel(props: QuickFactsPanelProps) {
                     tagRefs.current[tag.key] = element;
                   }}
                   size="small"
-                  tabIndex={-1}
+                  tabIndex={tag.onDismiss ? undefined : -1}
                 >
                   {safeDisplayText(tag.label)}
                 </Tag>

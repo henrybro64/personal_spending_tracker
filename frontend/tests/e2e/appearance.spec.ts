@@ -485,6 +485,12 @@ test("preview metric amounts stay inside their cards at review widths", async ({
           (element) => element.scrollWidth > element.clientWidth + 1
         );
         expect(overflow).toBe(false);
+        if (width === 390 || width === 768) {
+          const fontSize = await value.evaluate((element) =>
+            Number.parseFloat(getComputedStyle(element).fontSize)
+          );
+          expect(fontSize).toBeGreaterThanOrEqual(22);
+        }
       }
     }
   }
@@ -506,6 +512,33 @@ test("preview category tags stay clear of the Amount column", async ({
       const amountBox = await amountCell.boundingBox();
       expect(tagBox && amountBox).toBeTruthy();
       expect(tagBox!.x + tagBox!.width).toBeLessThanOrEqual(amountBox!.x + 0.5);
+      await expect(tag).toHaveAttribute("title", category);
+      if (width === 390) {
+        const brokenWord = await tag.evaluate((element) => {
+          const textElement =
+            element.querySelector(".fui-Tag__primaryText") ?? element;
+          const text = textElement.textContent ?? "";
+          const node = textElement.firstChild;
+          if (!node || node.nodeType !== Node.TEXT_NODE) {
+            return "missing-text";
+          }
+          const words = text.split(/[\s/]+/).filter(Boolean);
+          for (const word of words) {
+            const start = text.indexOf(word);
+            const range = document.createRange();
+            range.setStart(node, start);
+            range.setEnd(node, start + word.length);
+            const tops = new Set(
+              [...range.getClientRects()].map((rect) => Math.round(rect.top))
+            );
+            if (tops.size > 1) {
+              return word;
+            }
+          }
+          return null;
+        });
+        expect(brokenWord).toBeNull();
+      }
     }
   }
 });
@@ -516,8 +549,12 @@ test("preview title actions are single links with one Tab stop", async ({
   await openPreviewDashboard(page);
   const addSpending = page.getByRole("link", { name: "Add spending" });
   const batchImport = page.getByRole("link", { name: "Batch import" });
+  const home = page.getByTestId("dashboard-breadcrumb").getByRole("link", {
+    name: "Personal Spending Tracker",
+  });
   await expect(addSpending).toHaveAttribute("href", "/data-entry");
   await expect(batchImport).toHaveAttribute("href", "/batch-review");
+  await expect(home).toHaveAttribute("href", "/");
   await expect(addSpending.locator("button")).toHaveCount(0);
   await expect(batchImport.locator("button")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Add spending" })).toHaveCount(0);
@@ -530,6 +567,88 @@ test("preview title actions are single links with one Tab stop", async ({
   await expect(batchImport).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(batchImport).not.toBeFocused();
+
+  await home.focus();
+  await expect(home).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(home).not.toBeFocused();
+
+  await page.evaluate(() => {
+    (window as Window & { __pstClientNav?: boolean }).__pstClientNav = true;
+  });
+  await addSpending.click();
+  await expect(page).toHaveURL(/\/data-entry$/);
+  expect(
+    await page.evaluate(
+      () => (window as Window & { __pstClientNav?: boolean }).__pstClientNav
+    )
+  ).toBe(true);
+
+  await page.goBack();
+  await expect(page.getByTestId("dashboard-breadcrumb")).toBeVisible();
+  await page.evaluate(() => {
+    (window as Window & { __pstClientNav?: boolean }).__pstClientNav = true;
+  });
+  await page.getByRole("link", { name: "Batch import" }).click();
+  await expect(page).toHaveURL(/\/batch-review$/);
+  expect(
+    await page.evaluate(
+      () => (window as Window & { __pstClientNav?: boolean }).__pstClientNav
+    )
+  ).toBe(true);
+
+  await page.goBack();
+  await expect(page.getByTestId("dashboard-breadcrumb")).toBeVisible();
+  await page.getByRole("link", { name: "Add spending" }).click();
+  await expect(page).toHaveURL(/\/data-entry$/);
+  await page.evaluate(() => {
+    (window as Window & { __pstClientNav?: boolean }).__pstClientNav = true;
+  });
+  await page.goBack();
+  await expect(page.getByTestId("dashboard-breadcrumb")).toBeVisible();
+  await page
+    .getByTestId("dashboard-breadcrumb")
+    .getByRole("link", { name: "Personal Spending Tracker" })
+    .click();
+  await expect(page).toHaveURL(/\/$/);
+  expect(
+    await page.evaluate(
+      () => (window as Window & { __pstClientNav?: boolean }).__pstClientNav
+    )
+  ).toBe(true);
+});
+
+async function tabUntilFocused(
+  page: Page,
+  locator: ReturnType<Page["getByRole"]>,
+  maxTabs = 80
+) {
+  for (let step = 0; step < maxTabs; step += 1) {
+    if (await locator.evaluate((element) => element === document.activeElement)) {
+      return;
+    }
+    await page.keyboard.press("Tab");
+  }
+  throw new Error("Tab did not reach the expected control");
+}
+
+test("preview filter tags can be reached with Tab and dismissed with Enter", async ({
+  page,
+}) => {
+  await openPreviewDashboard(page);
+  const spendFilter = page.getByRole("button", { name: "Spend", exact: true });
+  await tabUntilFocused(page, spendFilter);
+  await page.keyboard.press("Enter");
+
+  const facts = page.getByTestId("dashboard-quick-facts");
+  const spendTag = facts.locator("button.fui-Tag").filter({ hasText: "Spend" });
+  await expect(spendTag).toBeVisible();
+  await expect(spendTag).toHaveAccessibleName("Clear Spend");
+
+  await tabUntilFocused(page, spendTag);
+  await expect(spendTag).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(spendTag).toHaveCount(0);
 });
 
 test("dismissing a Quick facts filter tag moves focus onward", async ({
@@ -541,12 +660,16 @@ test("dismissing a Quick facts filter tag moves focus onward", async ({
   const facts = page.getByTestId("dashboard-quick-facts");
   await expect(facts.getByText("OPENAI")).toBeVisible();
 
-  const clearSpend = facts.getByRole("button", { name: "Clear Spend" });
+  const clearSpend = facts.getByRole("button", {
+    name: "Clear Spend",
+    exact: true,
+  });
   await expect(clearSpend).toBeVisible();
+  await expect(clearSpend).toHaveAccessibleName("Clear Spend");
   await clearSpend.click();
   await expect(facts.locator(".fui-Tag").filter({ hasText: "OPENAI" })).toBeFocused();
 
-  await facts.getByRole("button", { name: "Clear OPENAI" }).click();
+  await facts.getByRole("button", { name: "Clear OPENAI", exact: true }).click();
   await expect(
     facts.locator(".fui-Tag").filter({ hasText: "Past year" })
   ).toBeFocused();

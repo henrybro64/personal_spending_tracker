@@ -447,9 +447,10 @@ const useStyles = makeStyles({
   },
   previewMetricCard: {
     minWidth: 0,
+    containerType: "inline-size",
   },
   previewMetricValue: {
-    fontSize: "clamp(15px, 1.35vw, 28px)",
+    fontSize: "min(30px, calc(100cqi / 8.75))",
     lineHeight: "1.15",
     fontWeight: 650,
     letterSpacing: "-0.03em",
@@ -457,7 +458,7 @@ const useStyles = makeStyles({
     whiteSpace: "nowrap",
   },
   previewCategoryCell: {
-    minWidth: 0,
+    minWidth: "148px",
     maxWidth: "220px",
   },
   panel: {
@@ -961,6 +962,9 @@ const useStyles = makeStyles({
   dataTable: {
     minWidth: "100%",
   },
+  previewDataTable: {
+    minWidth: "560px",
+  },
   tableHeaderCell: {
     backgroundColor: tokens.colorNeutralBackground2,
     color: tokens.colorNeutralForeground2,
@@ -1253,7 +1257,13 @@ function DashboardTransactionTable({
 
       {hasSortedTransactions ? (
         <div className={styles.tableWrap}>
-          <Table aria-label={translate(locale, "tableAriaLabel")} className={styles.dataTable}>
+          <Table
+            aria-label={translate(locale, "tableAriaLabel")}
+            className={mergeClasses(
+              styles.dataTable,
+              showCategoryTags && styles.previewDataTable
+            )}
+          >
             <TableHeader>
               <TableRow>
                 <TableHeaderCell className={styles.tableHeaderCell}>
