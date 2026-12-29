@@ -35,6 +35,7 @@ import {
 } from "../ai-types";
 import { AuthPage, AuthPanel, SessionCard } from "../auth-card";
 import { useAuth } from "../auth-provider";
+import { useAppearance } from "../appearance-provider";
 import { describeCurrency, formatCurrencyAmount } from "../currency";
 import { useLocale } from "../locale-provider";
 import { useAppShellStyles } from "../app-shell-styles";
@@ -49,7 +50,7 @@ const useStyles = makeStyles({
     flexDirection: "column",
     gap: "12px",
     backgroundColor: tokens.colorNeutralBackground1,
-    boxShadow: "0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 28px rgba(0, 0, 0, 0.06)",
+    boxShadow: "var(--pst-card-shadow)",
     ...shorthands.border("1px", "solid", tokens.colorNeutralStroke2),
     ...shorthands.borderRadius(tokens.borderRadiusXLarge),
   },
@@ -92,6 +93,11 @@ const useStyles = makeStyles({
     ...shorthands.border("1px", "solid", tokens.colorNeutralStroke1),
     ...shorthands.borderRadius(tokens.borderRadiusMedium),
   },
+  selectControlPreview: {
+    color: "var(--pst-text-primary)",
+    backgroundColor: "var(--pst-surface-raised)",
+    ...shorthands.border("1px", "solid", "var(--pst-stroke)"),
+  },
   actions: {
     display: "flex",
     gap: "8px",
@@ -102,7 +108,7 @@ const useStyles = makeStyles({
     whiteSpace: "pre-wrap",
     lineHeight: 1.55,
     fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-    backgroundColor: "rgba(15, 23, 42, 0.04)",
+    backgroundColor: "var(--pst-preformatted-bg)",
     paddingTop: "14px",
     paddingBottom: "14px",
     paddingLeft: "14px",
@@ -215,7 +221,12 @@ export default function AiInsightsPage() {
   const shellStyles = useAppShellStyles();
   const pathname = usePathname();
   const { locale } = useLocale();
+  const { appearance } = useAppearance();
   const { refreshSession, status } = useAuth();
+  const selectClassName = mergeClasses(
+    styles.selectControl,
+    appearance !== "classic" && styles.selectControlPreview
+  );
   const [settings, setSettings] = useState<AiSettingsResponse | null>(null);
   const [selectedProvider, setSelectedProvider] = useState<AiProvider | "">("");
   const [range, setRange] = useState<InsightRange>("quarter");
@@ -447,7 +458,7 @@ export default function AiInsightsPage() {
             <div className={styles.controls}>
               <Field label={translate(locale, "aiInsightsProviderLabel")}>
                 <select
-                  className={styles.selectControl}
+                  className={selectClassName}
                   value={selectedProvider}
                   onChange={(event) =>
                     setSelectedProvider(event.target.value as AiProvider | "")
@@ -463,7 +474,7 @@ export default function AiInsightsPage() {
 
               <Field label={translate(locale, "aiInsightsRangeLabel")}>
                 <select
-                  className={styles.selectControl}
+                  className={selectClassName}
                   value={range}
                   onChange={(event) => setRange(event.target.value as InsightRange)}
                 >

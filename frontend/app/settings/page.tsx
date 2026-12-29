@@ -13,6 +13,8 @@ import {
   MessageBar,
   MessageBarBody,
   MessageBarTitle,
+  Radio,
+  RadioGroup,
   Spinner,
   Title1,
   Title2,
@@ -36,9 +38,11 @@ import {
 } from "../ai-types";
 import { AuthPage, AuthPanel, SessionCard } from "../auth-card";
 import { useAuth } from "../auth-provider";
+import { useAppearance } from "../appearance-provider";
 import { useLocale } from "../locale-provider";
 import { useAppShellStyles } from "../app-shell-styles";
 import { translate } from "../messages";
+import type { Appearance } from "../appearance";
 
 type ProviderDraft = {
   apiKey: string;
@@ -53,7 +57,7 @@ const useStyles = makeStyles({
     flexDirection: "column",
     gap: "12px",
     backgroundColor: tokens.colorNeutralBackground1,
-    boxShadow: "0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 28px rgba(0, 0, 0, 0.06)",
+    boxShadow: "var(--pst-card-shadow)",
     ...shorthands.border("1px", "solid", tokens.colorNeutralStroke2),
     ...shorthands.borderRadius(tokens.borderRadiusXLarge),
   },
@@ -80,6 +84,11 @@ const useStyles = makeStyles({
   },
   quietText: {
     color: tokens.colorNeutralForeground3,
+  },
+  appearanceOptionHint: {
+    display: "block",
+    color: tokens.colorNeutralForeground3,
+    fontWeight: tokens.fontWeightRegular,
   },
   providerGrid: {
     display: "grid",
@@ -136,6 +145,7 @@ export default function SettingsPage() {
   const shellStyles = useAppShellStyles();
   const pathname = usePathname();
   const { locale } = useLocale();
+  const { appearance, setAppearance } = useAppearance();
   const { refreshSession, status, user } = useAuth();
   const [settings, setSettings] = useState<AiSettingsResponse | null>(null);
   const [drafts, setDrafts] = useState<Record<AiProvider, ProviderDraft>>(emptyDrafts);
@@ -415,6 +425,65 @@ export default function SettingsPage() {
             <div className={styles.sectionEyebrow}>{translate(locale, "navSettings")}</div>
             <Title1>{translate(locale, "settingsTitle")}</Title1>
             <Body1 className={styles.quietText}>{translate(locale, "settingsBody")}</Body1>
+          </Card>
+
+          <Card className={styles.card} data-testid="settings-appearance">
+            <Title2>{translate(locale, "appearanceTitle")}</Title2>
+            <Body1 className={styles.quietText}>{translate(locale, "appearanceHint")}</Body1>
+            <RadioGroup
+              aria-label={translate(locale, "appearanceTitle")}
+              value={appearance}
+              onChange={(_, data) => setAppearance(data.value as Appearance)}
+            >
+              <Radio
+                value="classic"
+                aria-label={translate(locale, "appearanceClassic")}
+                aria-describedby="settings-appearance-classic-hint"
+                label={
+                  <span>
+                    {translate(locale, "appearanceClassic")}
+                    <span
+                      className={styles.appearanceOptionHint}
+                      id="settings-appearance-classic-hint"
+                    >
+                      {translate(locale, "appearanceClassicHint")}
+                    </span>
+                  </span>
+                }
+              />
+              <Radio
+                value="fluent-dark"
+                aria-label={translate(locale, "appearanceFluentDark")}
+                aria-describedby="settings-appearance-fluent-dark-hint"
+                label={
+                  <span>
+                    {translate(locale, "appearanceFluentDark")}
+                    <span
+                      className={styles.appearanceOptionHint}
+                      id="settings-appearance-fluent-dark-hint"
+                    >
+                      {translate(locale, "appearanceFluentDarkHint")}
+                    </span>
+                  </span>
+                }
+              />
+              <Radio
+                value="fluent-light"
+                aria-label={translate(locale, "appearanceFluentLight")}
+                aria-describedby="settings-appearance-fluent-light-hint"
+                label={
+                  <span>
+                    {translate(locale, "appearanceFluentLight")}
+                    <span
+                      className={styles.appearanceOptionHint}
+                      id="settings-appearance-fluent-light-hint"
+                    >
+                      {translate(locale, "appearanceFluentLightHint")}
+                    </span>
+                  </span>
+                }
+              />
+            </RadioGroup>
           </Card>
 
           {loadMessage ? (
