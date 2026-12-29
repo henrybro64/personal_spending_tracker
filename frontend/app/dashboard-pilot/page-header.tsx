@@ -1,10 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import {
   Body1,
   Breadcrumb,
-  BreadcrumbButton,
   BreadcrumbDivider,
   BreadcrumbItem,
   Button,
@@ -71,6 +69,18 @@ const useStyles = makeStyles({
     flexWrap: "wrap",
     gap: "8px",
   },
+  breadcrumbText: {
+    color: tokens.colorNeutralForeground2,
+    fontSize: tokens.fontSizeBase300,
+    textDecorationLine: "none",
+    backgroundColor: "transparent",
+    ...shorthands.border("0"),
+    padding: 0,
+  },
+  breadcrumbCurrent: {
+    color: tokens.colorNeutralForeground1,
+    fontSize: tokens.fontSizeBase300,
+  },
 });
 
 export function DashboardPilotHeader({
@@ -99,29 +109,27 @@ export function DashboardPilotHeader({
     <div className={styles.root}>
       <Breadcrumb data-testid="dashboard-breadcrumb">
         <BreadcrumbItem>
-          <BreadcrumbButton>{translate(locale, "appTitle")}</BreadcrumbButton>
+          <a className={styles.breadcrumbText} href="/">
+            {translate(locale, "appTitle")}
+          </a>
         </BreadcrumbItem>
         <BreadcrumbDivider />
         <BreadcrumbItem>
-          <BreadcrumbButton current>
+          <span className={styles.breadcrumbCurrent}>
             {translate(locale, "navDashboard")}
-          </BreadcrumbButton>
+          </span>
         </BreadcrumbItem>
       </Breadcrumb>
 
       <div className={styles.titleRow} data-testid="dashboard-title-row">
         <Title1>{translate(locale, "spendingOverviewTitle")}</Title1>
         <div className={styles.actions}>
-          <Link href="/data-entry">
-            <Button appearance="primary">
-              {translate(locale, "addSpending")}
-            </Button>
-          </Link>
-          <Link href="/batch-review">
-            <Button appearance="secondary">
-              {translate(locale, "batchImport")}
-            </Button>
-          </Link>
+          <Button appearance="primary" as="a" href="/data-entry">
+            {translate(locale, "addSpending")}
+          </Button>
+          <Button appearance="secondary" as="a" href="/batch-review">
+            {translate(locale, "batchImport")}
+          </Button>
           <div className={styles.switchRow}>
             <Body1 className={styles.switchLabel}>
               {translate(locale, "currencyUsd")}

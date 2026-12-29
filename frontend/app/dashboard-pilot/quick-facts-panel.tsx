@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import {
   Body1,
   Caption1,
@@ -65,6 +66,9 @@ const useStyles = makeStyles({
     color: tokens.colorNeutralForeground1,
     overflowWrap: "anywhere",
   },
+  hint: {
+    color: tokens.colorNeutralForeground3,
+  },
   tags: {
     display: "flex",
     flexWrap: "wrap",
@@ -107,9 +111,11 @@ type QuickFactsPanelProps = {
 };
 
 function Fact({
+  hint,
   label,
   value,
 }: Readonly<{
+  hint?: string;
   label: string;
   value: string;
 }>) {
@@ -118,12 +124,16 @@ function Fact({
     <div className={styles.fact}>
       <Caption1 className={styles.label}>{label}</Caption1>
       <Body1 className={styles.value}>{safeDisplayText(value)}</Body1>
+      {hint ? <Caption1 className={styles.hint}>{hint}</Caption1> : null}
     </div>
   );
 }
 
 export function QuickFactsPanel(props: QuickFactsPanelProps) {
   const styles = useStyles();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const tagRefs = useRef<Record<string, HTMLElement | null>>({});
+  const pendingFocusKey = useRef<string | null | undefined>(undefined);
   const waiting = !props.hasDashboardSnapshot;
   const formatCurrency = (amount: number) =>
     props.formatCurrency(amount, props.activeCurrency);
@@ -200,10 +210,31 @@ export function QuickFactsPanel(props: QuickFactsPanelProps) {
     });
   }
 
+  useEffect(() => {
+    if (pendingFocusKey.current === undefined) {
+      return;
+    }
+    const nextKey = pendingFocusKey.current;
+    const target = nextKey ? tagRefs.current[nextKey] : cardRef.current;
+    target?.focus();
+    if (target && document.activeElement === target) {
+      pendingFocusKey.current = undefined;
+    }
+  });
+
+  function dismissFilter(key: string, clear: () => void) {
+    const index = filterTags.findIndex((tag) => tag.key === key);
+    const nextTag = filterTags[index + 1] ?? filterTags[index - 1] ?? null;
+    pendingFocusKey.current = nextTag?.key ?? null;
+    clear();
+  }
+
   return (
     <Card
       className={mergeClasses(styles.card, props.className)}
       data-testid="dashboard-quick-facts"
+      ref={cardRef}
+      tabIndex={-1}
     >
       <Title2>{translate(props.locale, "quickFactsTitle")}</Title2>
       <Body1 className={styles.lead}>
@@ -247,10 +278,12 @@ export function QuickFactsPanel(props: QuickFactsPanelProps) {
           value={lastImport}
         />
         <Fact
+          hint={translate(props.locale, "quickFactsStoredModelHint")}
           label={translate(props.locale, "quickFactsStoredModel")}
           value={storedModel}
         />
         <Fact
+          hint={translate(props.locale, "quickFactsStatementCountHint")}
           label={translate(props.locale, "quickFactsStatementCount")}
           value={statements}
         />
@@ -264,9 +297,28 @@ export function QuickFactsPanel(props: QuickFactsPanelProps) {
                 <Tag
                   appearance="outline"
                   dismissible={Boolean(tag.onDismiss)}
+                  dismissIcon={
+                    tag.onDismiss
+                      ? {
+                          "aria-label": translate(
+                            props.locale,
+                            "quickFactsDismissFilter",
+                            { name: tag.label }
+                          ),
+                        }
+                      : undefined
+                  }
                   key={tag.key}
-                  onClick={tag.onDismiss}
+                  onClick={
+                    tag.onDismiss
+                      ? () => dismissFilter(tag.key, tag.onDismiss!)
+                      : undefined
+                  }
+                  ref={(element) => {
+                    tagRefs.current[tag.key] = element;
+                  }}
                   size="small"
+                  tabIndex={-1}
                 >
                   {safeDisplayText(tag.label)}
                 </Tag>

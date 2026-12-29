@@ -445,6 +445,21 @@ const useStyles = makeStyles({
   previewCard: {
     ...shorthands.borderRadius(tokens.borderRadiusLarge),
   },
+  previewMetricCard: {
+    minWidth: 0,
+  },
+  previewMetricValue: {
+    fontSize: "clamp(15px, 1.35vw, 28px)",
+    lineHeight: "1.15",
+    fontWeight: 650,
+    letterSpacing: "-0.03em",
+    minWidth: 0,
+    whiteSpace: "nowrap",
+  },
+  previewCategoryCell: {
+    minWidth: 0,
+    maxWidth: "220px",
+  },
   panel: {
     backgroundColor: tokens.colorNeutralBackground1,
     boxShadow: "var(--pst-card-shadow)",
@@ -1318,7 +1333,12 @@ function TransactionAmountRow({
       <TableCell className={mergeClasses(styles.tableCell, styles.merchantCell)}>
         {transaction.merchant}
       </TableCell>
-      <TableCell className={styles.tableCell}>
+      <TableCell
+        className={mergeClasses(
+          styles.tableCell,
+          showCategoryTags && styles.previewCategoryCell
+        )}
+      >
         {showCategoryTags ? (
           <CategoryTag
             color={categoryColor ?? "#6b7dd6"}
@@ -2279,10 +2299,23 @@ export default function HomePage() {
                 <div className={styles.pilotMain}>
                   <div className={styles.metricGrid} data-testid="dashboard-metric-grid">
                     {metricCards.slice(0, 3).map((metricCard) => (
-                      <div className={styles.metricCard} key={metricCard.label}>
+                      <div
+                        className={mergeClasses(
+                          styles.metricCard,
+                          styles.previewMetricCard
+                        )}
+                        key={metricCard.label}
+                      >
                         <div className={styles.metricAccent} />
                         <div className={styles.metricLabel}>{metricCard.label}</div>
-                        <div className={styles.metricValue}>{metricCard.value}</div>
+                        <div
+                          className={mergeClasses(
+                            styles.metricValue,
+                            styles.previewMetricValue
+                          )}
+                        >
+                          {metricCard.value}
+                        </div>
                         <div className={styles.metricContext}>
                           {translate(locale, "metricDisplayCurrencyHintTemplate", {
                             currency: activeCurrencyLabel,

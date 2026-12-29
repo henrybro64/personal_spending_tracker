@@ -3,6 +3,18 @@
 import { Tag, makeStyles } from "@fluentui/react-components";
 
 const useStyles = makeStyles({
+  tag: {
+    maxWidth: "100%",
+    height: "auto",
+    minWidth: 0,
+  },
+  media: {
+    marginLeft: "4px",
+  },
+  primaryText: {
+    whiteSpace: "normal",
+    overflowWrap: "anywhere",
+  },
   dot: {
     width: "8px",
     height: "8px",
@@ -22,14 +34,20 @@ export function CategoryTag({
   return (
     <Tag
       appearance="outline"
-      media={
-        <span
-          aria-hidden
-          className={styles.dot}
-          style={{ backgroundColor: color }}
-        />
-      }
+      className={styles.tag}
+      media={{
+        className: styles.media,
+        children: (
+          <span
+            aria-hidden
+            className={styles.dot}
+            style={{ backgroundColor: color }}
+          />
+        ),
+      }}
+      primaryText={{ className: styles.primaryText }}
       size="small"
+      title={label}
     >
       {label}
     </Tag>

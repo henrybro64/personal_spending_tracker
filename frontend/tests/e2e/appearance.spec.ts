@@ -4,7 +4,7 @@ import {
   mockDashboardData,
   mockEmptyDashboardData,
 } from "./support/dashboard";
-import { expectGridColumns } from "./support/layout";
+import { countGridColumns, expectGridColumns } from "./support/layout";
 import { mockAuthenticatedSession } from "./support/session";
 
 declare global {
@@ -206,7 +206,7 @@ test("Fluent dark dashboard shows the pilot layout and mocked Quick facts", asyn
 }) => {
   await openPreviewDashboard(page);
   await expect(page.getByTestId("dashboard-title-row")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Add spending" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add spending" })).toBeVisible();
   await expect(page.getByText("Overview report")).toHaveCount(0);
   await expect(page.getByText("Spending by category")).toBeVisible();
   await expect(
@@ -342,6 +342,214 @@ test("empty preview dashboard Quick facts stay free of NaN and undefined", async
   await expect(facts.getByText("US$0.00").first()).toBeVisible();
   await expect(facts.getByText("NaN")).toHaveCount(0);
   await expect(facts.getByText("undefined")).toHaveCount(0);
+});
+
+const reviewWidths = [1440, 1280, 1024, 768, 390] as const;
+
+async function mockReviewDashboard(page: Page) {
+  await page.route("**/api/uploads/recent?limit=6", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ uploads: [] }),
+    });
+  });
+  await page.route("**/api/dashboard/view**", async (route) => {
+    const currency = new URL(route.request().url()).searchParams.get("currency") === "TWD"
+      ? "TWD"
+      : "USD";
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        active_currency: currency,
+        summary: {
+          total_spending: 501697.9,
+          number_of_transactions: 2,
+          average_transaction_amount: 250848.95,
+          number_of_statements: 2,
+          unconverted_transaction_count: 0,
+          statement_count_scope: "all_time",
+        },
+        unconverted_transactions: [],
+        sorted_transactions: [
+          {
+            date: "2025-04-21",
+            merchant: "ONLINE SHOP",
+            amount: 20,
+            category: "Shopping / Online Retail",
+            currency,
+            original_amount: 20,
+            original_currency: currency,
+            display_amount: 20,
+            display_currency: currency,
+            is_converted: false,
+          },
+          {
+            date: "2025-04-20",
+            merchant: "BANK",
+            amount: 5,
+            category: "Bank Fees / Interest",
+            currency,
+            original_amount: 5,
+            original_currency: currency,
+            display_amount: 5,
+            display_currency: currency,
+            is_converted: false,
+          },
+        ],
+        merchant_breakdown: [
+          { merchant: "ONLINE SHOP", total: 20, abs_total: 20 },
+          { merchant: "BANK", total: 5, abs_total: 5 },
+        ],
+        category_breakdown: [
+          { category: "Shopping / Online Retail", total: 20, share: 0.8 },
+          { category: "Bank Fees / Interest", total: 5, share: 0.2 },
+        ],
+        date_breakdown: [
+          { date: "2025-04-20", total: 5, abs_total: 5 },
+          { date: "2025-04-21", total: 20, abs_total: 20 },
+        ],
+        metrics: {
+          selection_net: 501697.9,
+          selection_spend: 501697.9,
+          selection_refunds: 16054332.8,
+          selection_average: 250848.95,
+          upload_net: 501697.9,
+          largest_transaction_amount: 501697.9,
+          selection_coverage: 1,
+          model_total_in_active_currency: 501697.9,
+        },
+      }),
+    });
+  });
+}
+
+async function openReviewDashboard(page: Page) {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("spending-tracker-appearance", "fluent-dark");
+  });
+  await mockAuthenticatedSession(page);
+  await mockReviewDashboard(page);
+  await page.goto("/");
+  await expect(page.getByTestId("dashboard-metric-grid")).toBeVisible();
+}
+
+async function expectBoxInside(
+  inner: { x: number; y: number; width: number; height: number },
+  outer: { x: number; y: number; width: number; height: number }
+) {
+  expect(inner.x).toBeGreaterThanOrEqual(outer.x - 0.5);
+  expect(inner.y).toBeGreaterThanOrEqual(outer.y - 0.5);
+  expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width + 0.5);
+  expect(inner.y + inner.height).toBeLessThanOrEqual(outer.y + outer.height + 0.5);
+}
+
+test("preview metric amounts stay inside their cards at review widths", async ({
+  page,
+}) => {
+  await openReviewDashboard(page);
+
+  for (const currency of ["USD", "TWD"] as const) {
+    if (currency === "TWD") {
+      await page.getByRole("switch", { name: "Display currency" }).click();
+      await expect(page.getByText("NT$16,054,332.80").first()).toBeVisible();
+    } else {
+      await expect(page.getByText("US$16,054,332.80").first()).toBeVisible();
+    }
+
+    const spendLabel = currency === "TWD" ? "NT$501,697.90" : "US$501,697.90";
+    const refundLabel = currency === "TWD" ? "NT$16,054,332.80" : "US$16,054,332.80";
+
+    for (const width of reviewWidths) {
+      await page.setViewportSize({ width, height: 900 });
+      const grid = page.getByTestId("dashboard-metric-grid");
+      await expect(grid).toBeVisible();
+      if (width >= 1024 && width <= 1366) {
+        await expect
+          .poll(async () => countGridColumns(grid))
+          .toBeGreaterThanOrEqual(2);
+      }
+
+      const cards = grid.locator(":scope > div");
+      await expect(cards).toHaveCount(3);
+      for (const amount of [spendLabel, refundLabel]) {
+        const value = grid.getByText(amount, { exact: true }).first();
+        await expect(value).toBeVisible();
+        const card = value.locator("xpath=..");
+        const valueBox = await value.boundingBox();
+        const cardBox = await card.boundingBox();
+        expect(valueBox && cardBox).toBeTruthy();
+        await expectBoxInside(valueBox!, cardBox!);
+        const overflow = await value.evaluate(
+          (element) => element.scrollWidth > element.clientWidth + 1
+        );
+        expect(overflow).toBe(false);
+      }
+    }
+  }
+});
+
+test("preview category tags stay clear of the Amount column", async ({
+  page,
+}) => {
+  await openReviewDashboard(page);
+
+  for (const width of reviewWidths) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const category of ["Shopping / Online Retail", "Bank Fees / Interest"]) {
+      const row = page.getByRole("row").filter({ hasText: category });
+      const tag = row.locator(".fui-Tag");
+      const amountCell = row.locator("td").nth(3);
+      await expect(tag).toBeVisible();
+      const tagBox = await tag.boundingBox();
+      const amountBox = await amountCell.boundingBox();
+      expect(tagBox && amountBox).toBeTruthy();
+      expect(tagBox!.x + tagBox!.width).toBeLessThanOrEqual(amountBox!.x + 0.5);
+    }
+  }
+});
+
+test("preview title actions are single links with one Tab stop", async ({
+  page,
+}) => {
+  await openPreviewDashboard(page);
+  const addSpending = page.getByRole("link", { name: "Add spending" });
+  const batchImport = page.getByRole("link", { name: "Batch import" });
+  await expect(addSpending).toHaveAttribute("href", "/data-entry");
+  await expect(batchImport).toHaveAttribute("href", "/batch-review");
+  await expect(addSpending.locator("button")).toHaveCount(0);
+  await expect(batchImport.locator("button")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add spending" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Batch import" })).toHaveCount(0);
+
+  await addSpending.focus();
+  await expect(addSpending).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(addSpending).not.toBeFocused();
+  await expect(batchImport).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(batchImport).not.toBeFocused();
+});
+
+test("dismissing a Quick facts filter tag moves focus onward", async ({
+  page,
+}) => {
+  await openPreviewDashboard(page);
+  await page.getByRole("button", { name: "Spend" }).click();
+  await page.getByPlaceholder("Merchant, category, date, amount").fill("OPENAI");
+  const facts = page.getByTestId("dashboard-quick-facts");
+  await expect(facts.getByText("OPENAI")).toBeVisible();
+
+  const clearSpend = facts.getByRole("button", { name: "Clear Spend" });
+  await expect(clearSpend).toBeVisible();
+  await clearSpend.click();
+  await expect(facts.locator(".fui-Tag").filter({ hasText: "OPENAI" })).toBeFocused();
+
+  await facts.getByRole("button", { name: "Clear OPENAI" }).click();
+  await expect(
+    facts.locator(".fui-Tag").filter({ hasText: "Past year" })
+  ).toBeFocused();
 });
 
 test("blocked localStorage keeps Classic without errors", async ({ page }) => {
