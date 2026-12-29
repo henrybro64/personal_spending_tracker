@@ -6,9 +6,11 @@ on:
       - main
   pull_request:
 
+# Pinned: ubuntu-latest (26.04) is not supported by our Playwright version, and
+# its newer pg_dump writes dumps that the Postgres 16 service cannot load.
 jobs:
   backend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16-alpine
@@ -47,7 +49,7 @@ jobs:
         run: pytest
 
   frontend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: frontend

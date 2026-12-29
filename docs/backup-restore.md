@@ -56,6 +56,10 @@ uploaded and batch files; locally it extracts over the files in `UPLOAD_DIR`
 without removing extra ones. Changes made after the backup are lost, so take a
 fresh backup first.
 
+For a local backup, use a `pg_dump` of the same major version as the server. A
+newer one can write settings an older server rejects (`unrecognized
+configuration parameter`). On k3s the versions always match.
+
 ## Recovery expectations
 
 - Logical dumps are suitable for single-node k3s and local development

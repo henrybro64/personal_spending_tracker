@@ -98,6 +98,7 @@ confirm() {
 restore_sql() {
   cat <<'EOF'
 BEGIN;
+SET LOCAL client_min_messages = warning;
 DROP SCHEMA IF EXISTS public CASCADE;
 CREATE SCHEMA public;
 GRANT USAGE ON SCHEMA public TO PUBLIC;
