@@ -13,6 +13,8 @@ import {
   MessageBar,
   MessageBarBody,
   MessageBarTitle,
+  Radio,
+  RadioGroup,
   Spinner,
   Title1,
   Title2,
@@ -36,9 +38,11 @@ import {
 } from "../ai-types";
 import { AuthPage, AuthPanel, SessionCard } from "../auth-card";
 import { useAuth } from "../auth-provider";
+import { useAppearance } from "../appearance-provider";
 import { useLocale } from "../locale-provider";
 import { useAppShellStyles } from "../app-shell-styles";
 import { translate } from "../messages";
+import type { Appearance } from "../appearance";
 
 type ProviderDraft = {
   apiKey: string;
@@ -53,7 +57,7 @@ const useStyles = makeStyles({
     flexDirection: "column",
     gap: "12px",
     backgroundColor: tokens.colorNeutralBackground1,
-    boxShadow: "0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 28px rgba(0, 0, 0, 0.06)",
+    boxShadow: "var(--pst-card-shadow)",
     ...shorthands.border("1px", "solid", tokens.colorNeutralStroke2),
     ...shorthands.borderRadius(tokens.borderRadiusXLarge),
   },
@@ -136,6 +140,7 @@ export default function SettingsPage() {
   const shellStyles = useAppShellStyles();
   const pathname = usePathname();
   const { locale } = useLocale();
+  const { appearance, setAppearance } = useAppearance();
   const { refreshSession, status, user } = useAuth();
   const [settings, setSettings] = useState<AiSettingsResponse | null>(null);
   const [drafts, setDrafts] = useState<Record<AiProvider, ProviderDraft>>(emptyDrafts);
@@ -415,6 +420,38 @@ export default function SettingsPage() {
             <div className={styles.sectionEyebrow}>{translate(locale, "navSettings")}</div>
             <Title1>{translate(locale, "settingsTitle")}</Title1>
             <Body1 className={styles.quietText}>{translate(locale, "settingsBody")}</Body1>
+          </Card>
+
+          <Card className={styles.card} data-testid="settings-appearance">
+            <div className={styles.sectionEyebrow}>{translate(locale, "appearanceTitle")}</div>
+            <Title2>{translate(locale, "appearanceTitle")}</Title2>
+            <Body1 className={styles.quietText}>{translate(locale, "appearanceHint")}</Body1>
+            <RadioGroup
+              value={appearance}
+              onChange={(_, data) => setAppearance(data.value as Appearance)}
+            >
+              <Radio
+                value="classic"
+                label={translate(locale, "appearanceClassic")}
+              />
+              <Body1 className={styles.quietText}>
+                {translate(locale, "appearanceClassicHint")}
+              </Body1>
+              <Radio
+                value="fluent-dark"
+                label={translate(locale, "appearanceFluentDark")}
+              />
+              <Body1 className={styles.quietText}>
+                {translate(locale, "appearanceFluentDarkHint")}
+              </Body1>
+              <Radio
+                value="fluent-light"
+                label={translate(locale, "appearanceFluentLight")}
+              />
+              <Body1 className={styles.quietText}>
+                {translate(locale, "appearanceFluentLightHint")}
+              </Body1>
+            </RadioGroup>
           </Card>
 
           {loadMessage ? (

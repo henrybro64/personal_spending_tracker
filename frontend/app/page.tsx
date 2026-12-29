@@ -71,6 +71,7 @@ import {
   type CurrencyTotal,
   type SupportedCurrency,
 } from "./currency";
+import { useAppearance } from "./appearance-provider";
 import { useLocale } from "./locale-provider";
 import { translate, type MessageKey } from "./messages";
 import { UnconvertedTransactionsNotice } from "./unconverted-notice";
@@ -259,6 +260,17 @@ const emptySummary: SummaryResponse = {
 };
 
 const categoryPalette = ["#6b7dd6", "#2f8f95", "#9a85d1", "#5f95d6", "#5ca87a", "#b38c5a", "#a776b8"];
+// Light preview cards are white; #5ca87a is 2.86:1 there, so this keeps the hue
+// and clears 3:1. Classic and Fluent dark keep the original palette.
+const categoryPaletteFluentLight = [
+  "#6b7dd6",
+  "#2f8f95",
+  "#9a85d1",
+  "#5f95d6",
+  "#3f8f62",
+  "#b38c5a",
+  "#a776b8",
+];
 
 function createFormatters(intlLocale: string) {
   const countFormatter = new Intl.NumberFormat(intlLocale);
@@ -402,8 +414,7 @@ const useStyles = makeStyles({
   },
   panel: {
     backgroundColor: tokens.colorNeutralBackground1,
-    boxShadow:
-      "0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 28px rgba(0, 0, 0, 0.06)",
+    boxShadow: "var(--pst-card-shadow)",
     ...shorthands.border("1px", "solid", tokens.colorNeutralStroke2),
     ...shorthands.borderRadius(tokens.borderRadiusXLarge),
   },
@@ -438,8 +449,7 @@ const useStyles = makeStyles({
     flexDirection: "column",
     gap: "16px",
     paddingBottom: "24px",
-    backgroundImage:
-      "linear-gradient(180deg, rgba(255,255,255,0.96), rgba(247,250,255,0.98))",
+    backgroundImage: "var(--pst-header-bg)",
     color: tokens.colorNeutralForeground1,
     ...shorthands.border("1px", "solid", tokens.colorCompoundBrandStroke),
   },
@@ -544,7 +554,7 @@ const useStyles = makeStyles({
     paddingBottom: "12px",
     paddingLeft: "12px",
     paddingRight: "12px",
-    backgroundColor: "rgba(255,255,255,0.82)",
+    backgroundColor: "var(--pst-header-highlight)",
     ...shorthands.border("1px", "solid", tokens.colorNeutralStroke2),
     ...shorthands.borderRadius(tokens.borderRadiusLarge),
   },
@@ -571,10 +581,10 @@ const useStyles = makeStyles({
     paddingRight: "12px",
     fontFamily: "var(--font-sans)",
     fontSize: tokens.fontSizeBase300,
-    color: "#201f1e",
-    backgroundColor: "#ffffff",
+    color: "var(--pst-text-primary)",
+    backgroundColor: "var(--pst-surface-raised)",
     appearance: "none",
-    ...shorthands.border("1px", "solid", "#c8c6c4"),
+    ...shorthands.border("1px", "solid", "var(--pst-stroke)"),
     ...shorthands.borderRadius("4px"),
   },
   slicerGroup: {
@@ -596,7 +606,7 @@ const useStyles = makeStyles({
     justifyContent: "flex-start",
   },
   emptySlicerState: {
-    color: "#8a8886",
+    color: "var(--pst-text-muted)",
   },
   historyList: {
     display: "flex",
@@ -626,7 +636,7 @@ const useStyles = makeStyles({
     wordBreak: "break-word",
   },
   historyMeta: {
-    color: "#605e5c",
+    color: "var(--pst-text-secondary)",
     fontSize: tokens.fontSizeBase200,
   },
   historyStats: {
@@ -661,9 +671,9 @@ const useStyles = makeStyles({
     paddingBottom: "14px",
     paddingLeft: "14px",
     paddingRight: "14px",
-    backgroundColor: "#ffffff",
-    boxShadow: "0 1px 0 rgba(0, 0, 0, 0.03)",
-    ...shorthands.border("1px", "solid", "#edebe9"),
+    backgroundColor: "var(--pst-surface-raised)",
+    boxShadow: "var(--pst-metric-shadow)",
+    ...shorthands.border("1px", "solid", "var(--pst-stroke-subtle)"),
     ...shorthands.borderRadius(tokens.borderRadiusLarge),
   },
   metricAccent: {
@@ -673,7 +683,7 @@ const useStyles = makeStyles({
     ...shorthands.borderRadius("999px"),
   },
   metricLabel: {
-    color: "#605e5c",
+    color: "var(--pst-text-secondary)",
     fontSize: tokens.fontSizeBase200,
     textTransform: "uppercase",
     letterSpacing: "0.08em",
@@ -685,7 +695,7 @@ const useStyles = makeStyles({
     letterSpacing: "-0.03em",
   },
   metricHint: {
-    color: "#605e5c",
+    color: "var(--pst-text-secondary)",
   },
   metricContext: {
     color: tokens.colorNeutralForeground3,
@@ -743,7 +753,7 @@ const useStyles = makeStyles({
     width: "100%",
     height: "100%",
     position: "relative",
-    backgroundColor: "#edebe9",
+    backgroundColor: "var(--pst-pie-track)",
     ...shorthands.borderRadius("50%"),
   },
   pieChartHole: {
@@ -758,8 +768,8 @@ const useStyles = makeStyles({
     alignItems: "center",
     gap: "4px",
     textAlign: "center",
-    backgroundColor: "#ffffff",
-    boxShadow: "0 0 0 1px rgba(0, 0, 0, 0.04)",
+    backgroundColor: "var(--pst-surface-raised)",
+    boxShadow: "var(--pst-pie-hole-ring)",
     ...shorthands.borderRadius("50%"),
   },
   pieCenterValue: {
@@ -768,7 +778,7 @@ const useStyles = makeStyles({
     lineHeight: "1.1",
   },
   pieCenterLabel: {
-    color: "#605e5c",
+    color: "var(--pst-text-secondary)",
     fontSize: tokens.fontSizeBase200,
     textTransform: "uppercase",
     letterSpacing: "0.07em",
@@ -807,7 +817,7 @@ const useStyles = makeStyles({
     wordBreak: "break-word",
   },
   categoryLegendMeta: {
-    color: "#605e5c",
+    color: "var(--pst-text-secondary)",
     fontSize: tokens.fontSizeBase200,
   },
   categoryLegendValue: {
@@ -859,7 +869,7 @@ const useStyles = makeStyles({
   },
   merchantValue: {
     fontWeight: tokens.fontWeightSemibold,
-    color: "#323130",
+    color: "var(--pst-amount)",
   },
   tableCard: {
     display: "flex",
@@ -881,7 +891,7 @@ const useStyles = makeStyles({
   },
   searchField: {
     minWidth: "240px",
-    backgroundColor: "#ffffff",
+    backgroundColor: "var(--pst-surface-raised)",
   },
   tableWrap: {
     overflowX: "auto",
@@ -917,11 +927,11 @@ const useStyles = makeStyles({
     fontWeight: tokens.fontWeightSemibold,
   },
   amountPositive: {
-    color: "#323130",
+    color: "var(--pst-amount)",
     fontWeight: tokens.fontWeightSemibold,
   },
   amountNegative: {
-    color: "#d13438",
+    color: "var(--pst-danger-text)",
     fontWeight: tokens.fontWeightSemibold,
   },
   amountCell: {
@@ -934,7 +944,7 @@ const useStyles = makeStyles({
     fontSize: tokens.fontSizeBase100,
   },
   emptyState: {
-    color: "#605e5c",
+    color: "var(--pst-text-secondary)",
   },
 });
 
@@ -1418,6 +1428,9 @@ function DashboardMerchantSlicer(props: {
 export default function HomePage() {
   const styles = useStyles();
   const { locale, setLocale, intlLocale } = useLocale();
+  const { appearance } = useAppearance();
+  const activeCategoryPalette =
+    appearance === "fluent-light" ? categoryPaletteFluentLight : categoryPalette;
   const { refreshSession, status: authStatus, user } = useAuth();
   const fm = useMemo(() => createFormatters(intlLocale), [intlLocale]);
   const [recentUploads, setRecentUploads] = useState<RecentUpload[]>([]);
@@ -1500,9 +1513,9 @@ export default function HomePage() {
     () =>
       (dashboardView?.category_breakdown ?? []).map((item, index) => ({
         ...item,
-        color: categoryPalette[index % categoryPalette.length],
+        color: activeCategoryPalette[index % activeCategoryPalette.length],
       })),
-    [dashboardView]
+    [dashboardView, activeCategoryPalette]
   );
   const categorySpendTotal = categoryBreakdown.reduce(
     (runningTotal, categoryItem) => runningTotal + categoryItem.total,

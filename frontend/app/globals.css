@@ -6,6 +6,22 @@
   --font-display: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", sans-serif;
 }
 
+html[data-appearance="fluent-dark"] {
+  color-scheme: dark;
+  --page-ink: #ffffff;
+  --page-surface: #1f1f1f;
+  --font-sans: "Segoe UI", "Segoe UI Web (West European)", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", sans-serif;
+  --font-display: "Segoe UI", "Segoe UI Web (West European)", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", sans-serif;
+}
+
+html[data-appearance="fluent-light"] {
+  color-scheme: light;
+  --page-ink: #242424;
+  --page-surface: #f5f5f5;
+  --font-sans: "Segoe UI", "Segoe UI Web (West European)", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", sans-serif;
+  --font-display: "Segoe UI", "Segoe UI Web (West European)", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", sans-serif;
+}
+
 * {
   box-sizing: border-box;
 }

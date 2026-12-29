@@ -242,7 +242,7 @@ const useStyles = makeStyles({
     fontSize: tokens.fontSizeBase300,
   },
   amountNegative: {
-    color: "#d13438",
+    color: "var(--pst-danger-text)",
     fontWeight: tokens.fontWeightSemibold,
   },
   amountPositive: {

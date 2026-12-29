@@ -243,6 +243,15 @@ const en = {
   currencyLabel: "Display currency",
   currencyUsd: "US$",
   currencyTwd: "NT$",
+  appearanceTitle: "Appearance",
+  appearanceHint:
+    "Choose the current look, or preview a Fluent theme. The choice stays on this browser.",
+  appearanceClassic: "Classic",
+  appearanceClassicHint: "The current teal layout and charcoal controls.",
+  appearanceFluentDark: "Fluent dark (preview)",
+  appearanceFluentDarkHint: "Microsoft blue on dark Fluent surfaces.",
+  appearanceFluentLight: "Fluent light (preview)",
+  appearanceFluentLightHint: "Microsoft blue on light Fluent surfaces.",
 } as const;
 
 const zhHant: Record<keyof typeof en, string> = {
@@ -484,6 +493,14 @@ const zhHant: Record<keyof typeof en, string> = {
   currencyLabel: "顯示幣別",
   currencyUsd: "US$",
   currencyTwd: "NT$",
+  appearanceTitle: "外觀",
+  appearanceHint: "選擇目前的外觀，或預覽 Fluent 主題。這個選擇會留在此瀏覽器。",
+  appearanceClassic: "經典",
+  appearanceClassicHint: "目前的藍綠版面與炭灰色控制項。",
+  appearanceFluentDark: "Fluent 深色（預覽）",
+  appearanceFluentDarkHint: "深色 Fluent 表面上的 Microsoft 藍。",
+  appearanceFluentLight: "Fluent 淺色（預覽）",
+  appearanceFluentLightHint: "淺色 Fluent 表面上的 Microsoft 藍。",
 };
 
 export type MessageKey = keyof typeof en;

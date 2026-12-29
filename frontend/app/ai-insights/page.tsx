@@ -102,7 +102,7 @@ const useStyles = makeStyles({
     whiteSpace: "pre-wrap",
     lineHeight: 1.55,
     fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-    backgroundColor: "rgba(15, 23, 42, 0.04)",
+    backgroundColor: "var(--pst-preformatted-bg)",
     paddingTop: "14px",
     paddingBottom: "14px",
     paddingLeft: "14px",
