@@ -14,12 +14,16 @@ Defaults:
 ### One-command on the k3s node (build + import + apply)
 
 ```bash
-LOCAL_DEPLOY=1 \
-KUBECTL='sudo k3s kubectl' \
-bash scripts/deploy-k3s.sh
+./scripts/deploy-k3s.sh k3s
 ```
 
-`DB_PASSWORD` defaults to `spending-tracker-dev` when unset. Set `DB_PASSWORD` if an existing Postgres PVC was created with a different password.
+The same command installs and redeploys:
+
+- **First install:** generates `DB_PASSWORD` and `LLM_SETTINGS_ENCRYPTION_KEY` and stores them in Secret `spending-tracker-secrets`. They are not printed.
+- **Redeploy:** keeps the live password, encryption key, sign-in settings, exchange rate, retention, PDF timeout, ingress, hostname and node port. Set a variable to change one, e.g. `USD_TWD_EXCHANGE_RATE=31.5 ./scripts/deploy-k3s.sh k3s`. Image, `POSTGRES_UID` and storage-size overrides are not remembered; pass them each time.
+- **`postgres-data` exists but the Secret is gone:** stops before changing anything and asks for `DB_PASSWORD`.
+
+Run `./scripts/deploy-k3s.sh --help` for all variables.
 
 ### Registry images
 
@@ -150,9 +154,9 @@ kubectl -n spending-tracker scale deployment/postgres --replicas=1
 
 **Backups:** see [docs/backup-restore.md](../docs/backup-restore.md). Use `KUBECTL='sudo k3s kubectl' ./scripts/backup-spending-tracker.sh --k3s` before major upgrades. k3s backup and restore both stop the backend until they finish.
 
-**Password auth failed after changing `DB_PASSWORD`:** Postgres PVC keeps the old password. Delete the namespace and redeploy, or `ALTER USER` inside the Postgres pod.
+**Password auth failed after changing `DB_PASSWORD`:** the Postgres volume keeps the old password. Redeploy with the old `DB_PASSWORD`, or run `ALTER USER` inside the Postgres pod. Do not delete the namespace: that wipes your data.
 
-**Image pull errors on local k3s:** use `LOCAL_DEPLOY=1` so images are built and imported on the node.
+**Image pull errors on local k3s:** use `./scripts/deploy-k3s.sh k3s` so images are built and imported on the node.
 
 **Batch import returns HTTP 500 with no Python traceback:** check `kubectl -n spending-tracker get events` for `Liveness probe failed` on `deployment/backend`. A long import blocks the API worker; Kubernetes may kill the pod before the request finishes. Redeploy with updated probe settings in `30-backend.yaml`, or import fewer PDFs per run.
 
@@ -207,10 +211,10 @@ Backend startup runs `CREATE TABLE IF NOT EXISTS` only; it does not drop or trun
 **Safe redeploy:**
 
 ```bash
-LOCAL_DEPLOY=1 KUBECTL='sudo k3s kubectl' bash scripts/deploy-k3s.sh
+./scripts/deploy-k3s.sh k3s
 ```
 
-Use the **same** `DB_PASSWORD` as when the Postgres PVC was first created (default: `spending-tracker-dev`).
+The script reuses the live `DB_PASSWORD`. To read it: `sudo k3s kubectl -n spending-tracker get secret spending-tracker-secrets -o jsonpath='{.data.DATABASE_PASSWORD}' | base64 -d`.
 
 ## Delete
 
