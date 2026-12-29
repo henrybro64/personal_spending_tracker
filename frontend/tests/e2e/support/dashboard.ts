@@ -1,5 +1,48 @@
 import type { Page } from "@playwright/test";
 
+export async function mockEmptyDashboardData(page: Page) {
+  await page.route("**/api/uploads/recent?limit=6", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ uploads: [] }),
+    });
+  });
+
+  await page.route("**/api/dashboard/view**", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        active_currency: "USD",
+        summary: {
+          total_spending: 0,
+          number_of_transactions: 0,
+          average_transaction_amount: 0,
+          number_of_statements: 0,
+          unconverted_transaction_count: 0,
+          statement_count_scope: "all_time",
+        },
+        unconverted_transactions: [],
+        sorted_transactions: [],
+        merchant_breakdown: [],
+        category_breakdown: [],
+        date_breakdown: [],
+        metrics: {
+          selection_net: 0,
+          selection_spend: 0,
+          selection_refunds: 0,
+          selection_average: 0,
+          upload_net: 0,
+          largest_transaction_amount: 0,
+          selection_coverage: 0,
+          model_total_in_active_currency: 0,
+        },
+      }),
+    });
+  });
+}
+
 export async function mockDashboardData(page: Page) {
   await page.route("**/api/uploads/recent?limit=6", async (route) => {
     await route.fulfill({

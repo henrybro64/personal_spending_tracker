@@ -72,6 +72,9 @@ import {
   type SupportedCurrency,
 } from "./currency";
 import { useAppearance } from "./appearance-provider";
+import { CategoryTag } from "./dashboard-pilot/category-tag";
+import { DashboardPilotHeader } from "./dashboard-pilot/page-header";
+import { QuickFactsPanel } from "./dashboard-pilot/quick-facts-panel";
 import { useLocale } from "./locale-provider";
 import { translate, type MessageKey } from "./messages";
 import { UnconvertedTransactionsNotice } from "./unconverted-notice";
@@ -412,6 +415,36 @@ const useStyles = makeStyles({
     gap: "16px",
     minWidth: 0,
   },
+  pilotLayout: {
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr)",
+    gap: tokens.spacingVerticalL,
+    alignItems: "start",
+    "@media (min-width: 1280px)": {
+      gridTemplateColumns: "minmax(0, 1fr) 300px",
+    },
+  },
+  pilotMain: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "16px",
+    minWidth: 0,
+    "@media (min-width: 1280px)": {
+      gridColumn: "1",
+      gridRow: "1",
+    },
+  },
+  pilotQuickFacts: {
+    "@media (min-width: 1280px)": {
+      gridColumn: "2",
+      gridRow: "1",
+      position: "sticky",
+      top: "max(16px, calc(env(safe-area-inset-top) + 8px))",
+    },
+  },
+  previewCard: {
+    ...shorthands.borderRadius(tokens.borderRadiusLarge),
+  },
   panel: {
     backgroundColor: tokens.colorNeutralBackground1,
     boxShadow: "var(--pst-card-shadow)",
@@ -713,6 +746,14 @@ const useStyles = makeStyles({
       gridTemplateColumns: "1fr",
     },
   },
+  previewVisualsGrid: {
+    display: "grid",
+    gridTemplateColumns: "1fr",
+    gap: "12px",
+    "@media (min-width: 1600px)": {
+      gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+    },
+  },
   visualCard: {
     display: "flex",
     flexDirection: "column",
@@ -964,6 +1005,7 @@ function DashboardCharts({
   categoryBreakdown,
   categoryPieBackground,
   categorySpendTotal,
+  showCategoryTags = false,
 }: Readonly<{
   styles: DashboardStyles;
   locale: ReturnType<typeof useLocale>["locale"];
@@ -977,10 +1019,21 @@ function DashboardCharts({
   categoryBreakdown: CategoryBreakdown[];
   categoryPieBackground: string;
   categorySpendTotal: number;
+  showCategoryTags?: boolean;
 }>) {
   return (
-    <div className={styles.primaryVisualsGrid}>
-      <Card className={mergeClasses(styles.panel, styles.visualCard)}>
+    <div
+      className={
+        showCategoryTags ? styles.previewVisualsGrid : styles.primaryVisualsGrid
+      }
+    >
+      <Card
+        className={mergeClasses(
+          styles.panel,
+          styles.visualCard,
+          showCategoryTags && styles.previewCard
+        )}
+      >
         <div className={styles.cardHeader}>
           <div className={styles.cardHeaderTitle}>
             <Title2>{translate(locale, "merchantContributionTitle")}</Title2>
@@ -1043,7 +1096,13 @@ function DashboardCharts({
         )}
       </Card>
 
-      <Card className={mergeClasses(styles.panel, styles.visualCard)}>
+      <Card
+        className={mergeClasses(
+          styles.panel,
+          styles.visualCard,
+          showCategoryTags && styles.previewCard
+        )}
+      >
         <div className={styles.cardHeader}>
           <div className={styles.cardHeaderTitle}>
             <Title2>{translate(locale, "spendingByCategoryTitle")}</Title2>
@@ -1079,14 +1138,23 @@ function DashboardCharts({
             <div className={styles.categoryLegend}>
               {categoryBreakdown.map((categoryItem) => (
                 <div className={styles.categoryLegendRow} key={categoryItem.category}>
-                  <div
-                    className={styles.categoryLegendSwatch}
-                    style={{ backgroundColor: categoryItem.color }}
-                  />
+                  {showCategoryTags ? (
+                    <CategoryTag
+                      color={categoryItem.color}
+                      label={categoryItem.category}
+                    />
+                  ) : (
+                    <div
+                      className={styles.categoryLegendSwatch}
+                      style={{ backgroundColor: categoryItem.color }}
+                    />
+                  )}
                   <div className={styles.categoryLegendMain}>
+                    {showCategoryTags ? null : (
                     <div className={styles.categoryLegendLabel}>
                       {categoryItem.category}
                     </div>
+                    )}
                     <div className={styles.categoryLegendMeta}>
                       {fm.formatPercent(categoryItem.share)}{" "}
                       {translate(locale, "shareOfVisibleSpend")}
@@ -1120,6 +1188,8 @@ function DashboardTransactionTable({
   hasSortedTransactions,
   recentUploads,
   statementCount,
+  categoryColors,
+  showCategoryTags = false,
 }: Readonly<{
   styles: DashboardStyles;
   locale: ReturnType<typeof useLocale>["locale"];
@@ -1131,6 +1201,8 @@ function DashboardTransactionTable({
   hasSortedTransactions: boolean;
   recentUploads: RecentUpload[];
   statementCount: number;
+  categoryColors?: Record<string, string>;
+  showCategoryTags?: boolean;
 }>) {
   let emptyMessageKey: MessageKey = "emptyNoUpload";
   if (recentUploads.length > 0 || statementCount > 0) {
@@ -1138,7 +1210,13 @@ function DashboardTransactionTable({
   }
 
   return (
-    <Card className={mergeClasses(styles.panel, styles.tableCard)}>
+    <Card
+      className={mergeClasses(
+        styles.panel,
+        styles.tableCard,
+        showCategoryTags && styles.previewCard
+      )}
+    >
       <div className={styles.tableHeader}>
         <div className={styles.cardHeaderTitle}>
           <div className={mergeClasses(styles.sectionEyebrow, styles.sectionEyebrowDark)}>
@@ -1181,10 +1259,12 @@ function DashboardTransactionTable({
               {sortedTransactions.map((transaction, index) => (
                 <TransactionAmountRow
                   activeCurrency={activeCurrency}
+                  categoryColor={categoryColors?.[transaction.category]}
                   fm={fm}
                   index={index}
                   key={`${transaction.date}-${transaction.merchant}-${index}`}
                   locale={locale}
+                  showCategoryTags={showCategoryTags}
                   styles={styles}
                   transaction={transaction}
                 />
@@ -1208,6 +1288,8 @@ function TransactionAmountRow({
   activeCurrency,
   transaction,
   index,
+  showCategoryTags = false,
+  categoryColor,
 }: Readonly<{
   styles: DashboardStyles;
   locale: ReturnType<typeof useLocale>["locale"];
@@ -1215,6 +1297,8 @@ function TransactionAmountRow({
   activeCurrency: DisplayCurrency;
   transaction: Transaction;
   index: number;
+  showCategoryTags?: boolean;
+  categoryColor?: string;
 }>) {
   const amountClass =
     transaction.amount < 0 ? styles.amountNegative : styles.amountPositive;
@@ -1234,7 +1318,16 @@ function TransactionAmountRow({
       <TableCell className={mergeClasses(styles.tableCell, styles.merchantCell)}>
         {transaction.merchant}
       </TableCell>
-      <TableCell className={styles.tableCell}>{transaction.category}</TableCell>
+      <TableCell className={styles.tableCell}>
+        {showCategoryTags ? (
+          <CategoryTag
+            color={categoryColor ?? "#6b7dd6"}
+            label={transaction.category}
+          />
+        ) : (
+          transaction.category
+        )}
+      </TableCell>
       <TableCell className={styles.tableCell}>
         <div className={styles.amountCell}>
           <div className={amountClass}>
@@ -1429,6 +1522,7 @@ export default function HomePage() {
   const styles = useStyles();
   const { locale, setLocale, intlLocale } = useLocale();
   const { appearance } = useAppearance();
+  const isPreview = appearance !== "classic";
   const activeCategoryPalette =
     appearance === "fluent-light" ? categoryPaletteFluentLight : categoryPalette;
   const { refreshSession, status: authStatus, user } = useAuth();
@@ -1516,6 +1610,13 @@ export default function HomePage() {
         color: activeCategoryPalette[index % activeCategoryPalette.length],
       })),
     [dashboardView, activeCategoryPalette]
+  );
+  const categoryColors = useMemo(
+    () =>
+      Object.fromEntries(
+        categoryBreakdown.map((item) => [item.category, item.color])
+      ),
+    [categoryBreakdown]
   );
   const categorySpendTotal = categoryBreakdown.reduce(
     (runningTotal, categoryItem) => runningTotal + categoryItem.total,
@@ -1996,6 +2097,20 @@ export default function HomePage() {
               currencies={unconvertedCurrencies}
             />
           ) : null}
+          {isPreview ? (
+            <DashboardPilotHeader
+              activeCurrencyLabel={activeCurrencyLabel}
+              displayCurrency={displayCurrency}
+              locale={locale}
+              onDisplayCurrencyChange={setDisplayCurrency}
+              onTimeRangeChange={(range) => setTimeRange(range as TimeRange)}
+              timeRange={timeRange}
+              timeRangeLabelKey={(range) =>
+                timeRangeMessageKey(range as TimeRange)
+              }
+              timeRangeOptions={dashboardTimeRangeOptions}
+            />
+          ) : (
           <Card className={mergeClasses(styles.panel, styles.reportHeader)}>
             <div className={styles.reportHeaderTop}>
               <div className={styles.reportHeaderTitle}>
@@ -2111,6 +2226,7 @@ export default function HomePage() {
               </div>
             </div>
           </Card>
+          )}
 
           {dashboardView === null ? (
             <Card
@@ -2128,7 +2244,89 @@ export default function HomePage() {
                 <ProgressBar />
               )}
             </Card>
-          ) : (
+          ) : null}
+
+          {isPreview ? (
+            <div className={styles.pilotLayout}>
+              <QuickFactsPanel
+                activeCurrency={activeCurrency}
+                amountFilterLabel={
+                  amountFilter === "all"
+                    ? ""
+                    : translate(locale, amountFilterMessageKey(amountFilter))
+                }
+                categoryBreakdown={categoryBreakdown}
+                className={styles.pilotQuickFacts}
+                formatCount={fm.formatCount}
+                formatCurrency={fm.formatCurrency}
+                formatUploadDate={fm.formatUploadDate}
+                hasDashboardSnapshot={dashboardView !== null}
+                isLoading={isDashboardLoading}
+                locale={locale}
+                metrics={metrics}
+                onClearAmountFilter={() => setAmountFilter("all")}
+                onClearMerchant={() => setSelectedMerchant(null)}
+                onClearSearch={() => setSearchQuery("")}
+                searchQuery={searchQuery}
+                selectedMerchant={selectedMerchant}
+                statementCount={summary.number_of_statements}
+                timeRangeLabel={translate(locale, timeRangeMessageKey(timeRange))}
+                transactionCount={summary.number_of_transactions}
+                uploads={recentUploads}
+                uploadsReady={hasUploadsSnapshot}
+              />
+              {dashboardView !== null ? (
+                <div className={styles.pilotMain}>
+                  <div className={styles.metricGrid} data-testid="dashboard-metric-grid">
+                    {metricCards.slice(0, 3).map((metricCard) => (
+                      <div className={styles.metricCard} key={metricCard.label}>
+                        <div className={styles.metricAccent} />
+                        <div className={styles.metricLabel}>{metricCard.label}</div>
+                        <div className={styles.metricValue}>{metricCard.value}</div>
+                        <div className={styles.metricContext}>
+                          {translate(locale, "metricDisplayCurrencyHintTemplate", {
+                            currency: activeCurrencyLabel,
+                          })}
+                        </div>
+                        <Body1 className={styles.metricHint}>{metricCard.hint}</Body1>
+                      </div>
+                    ))}
+                  </div>
+
+                  <DashboardCharts
+                    activeCurrency={activeCurrency}
+                    activeCurrencyLabel={activeCurrencyLabel}
+                    categoryBreakdown={categoryBreakdown}
+                    categoryPieBackground={categoryPieBackground}
+                    categorySpendTotal={categorySpendTotal}
+                    fm={fm}
+                    locale={locale}
+                    merchantBarMaximum={merchantBarMaximum}
+                    merchantBreakdown={merchantBreakdown}
+                    selectedMerchant={selectedMerchant}
+                    setSelectedMerchant={setSelectedMerchant}
+                    showCategoryTags
+                    styles={styles}
+                  />
+
+                  <DashboardTransactionTable
+                    activeCurrency={activeCurrency}
+                    activeCurrencyLabel={activeCurrencyLabel}
+                    categoryColors={categoryColors}
+                    fm={fm}
+                    hasSortedTransactions={hasSortedTransactions}
+                    locale={locale}
+                    recentUploads={recentUploads}
+                    showCategoryTags
+                    sortedTransactions={sortedTransactions}
+                    statementCount={summary.number_of_statements}
+                    styles={styles}
+                    visibleRowsCount={visibleRowsCount}
+                  />
+                </div>
+              ) : null}
+            </div>
+          ) : dashboardView === null ? null : (
           <>
           <div className={styles.metricGrid} data-testid="dashboard-metric-grid">
             {metricCards.slice(0, 3).map((metricCard) => (

@@ -438,10 +438,14 @@ export default function SettingsPage() {
               <Radio
                 value="classic"
                 aria-label={translate(locale, "appearanceClassic")}
+                aria-describedby="settings-appearance-classic-hint"
                 label={
                   <span>
                     {translate(locale, "appearanceClassic")}
-                    <span className={styles.appearanceOptionHint}>
+                    <span
+                      className={styles.appearanceOptionHint}
+                      id="settings-appearance-classic-hint"
+                    >
                       {translate(locale, "appearanceClassicHint")}
                     </span>
                   </span>
@@ -450,10 +454,14 @@ export default function SettingsPage() {
               <Radio
                 value="fluent-dark"
                 aria-label={translate(locale, "appearanceFluentDark")}
+                aria-describedby="settings-appearance-fluent-dark-hint"
                 label={
                   <span>
                     {translate(locale, "appearanceFluentDark")}
-                    <span className={styles.appearanceOptionHint}>
+                    <span
+                      className={styles.appearanceOptionHint}
+                      id="settings-appearance-fluent-dark-hint"
+                    >
                       {translate(locale, "appearanceFluentDarkHint")}
                     </span>
                   </span>
@@ -462,10 +470,14 @@ export default function SettingsPage() {
               <Radio
                 value="fluent-light"
                 aria-label={translate(locale, "appearanceFluentLight")}
+                aria-describedby="settings-appearance-fluent-light-hint"
                 label={
                   <span>
                     {translate(locale, "appearanceFluentLight")}
-                    <span className={styles.appearanceOptionHint}>
+                    <span
+                      className={styles.appearanceOptionHint}
+                      id="settings-appearance-fluent-light-hint"
+                    >
                       {translate(locale, "appearanceFluentLightHint")}
                     </span>
                   </span>
