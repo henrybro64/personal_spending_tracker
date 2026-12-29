@@ -85,6 +85,11 @@ const useStyles = makeStyles({
   quietText: {
     color: tokens.colorNeutralForeground3,
   },
+  appearanceOptionHint: {
+    display: "block",
+    color: tokens.colorNeutralForeground3,
+    fontWeight: tokens.fontWeightRegular,
+  },
   providerGrid: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
@@ -423,34 +428,49 @@ export default function SettingsPage() {
           </Card>
 
           <Card className={styles.card} data-testid="settings-appearance">
-            <div className={styles.sectionEyebrow}>{translate(locale, "appearanceTitle")}</div>
             <Title2>{translate(locale, "appearanceTitle")}</Title2>
             <Body1 className={styles.quietText}>{translate(locale, "appearanceHint")}</Body1>
             <RadioGroup
+              aria-label={translate(locale, "appearanceTitle")}
               value={appearance}
               onChange={(_, data) => setAppearance(data.value as Appearance)}
             >
               <Radio
                 value="classic"
-                label={translate(locale, "appearanceClassic")}
+                aria-label={translate(locale, "appearanceClassic")}
+                label={
+                  <span>
+                    {translate(locale, "appearanceClassic")}
+                    <span className={styles.appearanceOptionHint}>
+                      {translate(locale, "appearanceClassicHint")}
+                    </span>
+                  </span>
+                }
               />
-              <Body1 className={styles.quietText}>
-                {translate(locale, "appearanceClassicHint")}
-              </Body1>
               <Radio
                 value="fluent-dark"
-                label={translate(locale, "appearanceFluentDark")}
+                aria-label={translate(locale, "appearanceFluentDark")}
+                label={
+                  <span>
+                    {translate(locale, "appearanceFluentDark")}
+                    <span className={styles.appearanceOptionHint}>
+                      {translate(locale, "appearanceFluentDarkHint")}
+                    </span>
+                  </span>
+                }
               />
-              <Body1 className={styles.quietText}>
-                {translate(locale, "appearanceFluentDarkHint")}
-              </Body1>
               <Radio
                 value="fluent-light"
-                label={translate(locale, "appearanceFluentLight")}
+                aria-label={translate(locale, "appearanceFluentLight")}
+                label={
+                  <span>
+                    {translate(locale, "appearanceFluentLight")}
+                    <span className={styles.appearanceOptionHint}>
+                      {translate(locale, "appearanceFluentLightHint")}
+                    </span>
+                  </span>
+                }
               />
-              <Body1 className={styles.quietText}>
-                {translate(locale, "appearanceFluentLightHint")}
-              </Body1>
             </RadioGroup>
           </Card>
 

@@ -41,6 +41,28 @@ test("unknown, empty or thrown storage gives classic", () => {
   );
 });
 
+test("a throwing localStorage getter gives classic", () => {
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: {
+      get localStorage() {
+        throw new Error("blocked");
+      },
+    },
+  });
+  try {
+    assert.equal(readStoredAppearance(), "classic");
+    assert.doesNotThrow(() => writeStoredAppearance("fluent-dark"));
+  } finally {
+    if (previousWindow) {
+      Object.defineProperty(globalThis, "window", previousWindow);
+    } else {
+      Reflect.deleteProperty(globalThis, "window");
+    }
+  }
+});
+
 test("each valid appearance value round-trips", () => {
   const values: Appearance[] = ["classic", "fluent-dark", "fluent-light"];
   for (const appearance of values) {

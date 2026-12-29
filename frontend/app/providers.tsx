@@ -30,9 +30,7 @@ const classicTheme: Theme = {
 
 const useAppearanceStyles = makeStyles({
   classic: {
-    "--pst-surface-card": "#f3f2f1",
     "--pst-surface-raised": "#ffffff",
-    "--pst-surface-subtle": "#ffffff",
     "--pst-text-primary": "#201f1e",
     "--pst-text-secondary": "#605e5c",
     "--pst-text-muted": "#8a8886",
@@ -51,9 +49,7 @@ const useAppearanceStyles = makeStyles({
     "--pst-preformatted-bg": "rgba(15, 23, 42, 0.04)",
   },
   preview: {
-    "--pst-surface-card": "var(--colorNeutralBackground1)",
     "--pst-surface-raised": "var(--colorNeutralBackground1)",
-    "--pst-surface-subtle": "var(--colorNeutralBackground2)",
     "--pst-text-primary": "var(--colorNeutralForeground1)",
     "--pst-text-secondary": "var(--colorNeutralForeground3)",
     "--pst-text-muted": "var(--colorNeutralForeground3)",

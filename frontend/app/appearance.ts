@@ -29,21 +29,28 @@ type AppearanceStorage = {
   setItem(key: string, value: string): void;
 };
 
-function browserStorage(): AppearanceStorage | null {
+function resolveStorage(
+  storage: AppearanceStorage | null | undefined
+): AppearanceStorage | null {
+  if (storage !== undefined) {
+    return storage;
+  }
   if (typeof window === "undefined") {
     return null;
   }
+  // Accessing window.localStorage can throw, not only getItem/setItem.
   return window.localStorage;
 }
 
 export function readStoredAppearance(
-  storage: AppearanceStorage | null = browserStorage()
+  storage?: AppearanceStorage | null
 ): Appearance {
-  if (!storage) {
-    return DEFAULT_APPEARANCE;
-  }
   try {
-    return parseAppearance(storage.getItem(APPEARANCE_STORAGE_KEY));
+    const resolved = resolveStorage(storage);
+    if (!resolved) {
+      return DEFAULT_APPEARANCE;
+    }
+    return parseAppearance(resolved.getItem(APPEARANCE_STORAGE_KEY));
   } catch {
     return DEFAULT_APPEARANCE;
   }
@@ -51,13 +58,14 @@ export function readStoredAppearance(
 
 export function writeStoredAppearance(
   appearance: Appearance,
-  storage: AppearanceStorage | null = browserStorage()
+  storage?: AppearanceStorage | null
 ): void {
-  if (!storage) {
-    return;
-  }
   try {
-    storage.setItem(APPEARANCE_STORAGE_KEY, appearance);
+    const resolved = resolveStorage(storage);
+    if (!resolved) {
+      return;
+    }
+    resolved.setItem(APPEARANCE_STORAGE_KEY, appearance);
   } catch {
     // Private mode and blocked storage throw; keep the in-memory choice.
   }

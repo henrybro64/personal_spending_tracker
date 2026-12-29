@@ -74,6 +74,107 @@ test("Settings switches to Fluent dark and the choice survives reload", async ({
   ).toBeChecked();
 });
 
+test("Fluent dark reload does not paint a Classic provider frame", async ({
+  page,
+}) => {
+  await mockSettings(page);
+  await page.addInitScript(() => {
+    window.localStorage.setItem("spending-tracker-appearance", "fluent-dark");
+    const seen = [];
+    window.__pstProviderBackgrounds = seen;
+    const sample = () => {
+      const provider = document.querySelector(
+        ".fui-FluentProvider:not([data-portal-node])"
+      );
+      if (provider) {
+        seen.push(getComputedStyle(provider).backgroundColor);
+      }
+    };
+    const start = () => {
+      if (!document.documentElement) {
+        requestAnimationFrame(start);
+        return;
+      }
+      const observer = new MutationObserver(sample);
+      observer.observe(document.documentElement, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+      });
+      const tick = () => {
+        sample();
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    };
+    start();
+  });
+
+  await page.goto("/settings");
+  await expect(page.getByTestId("settings-appearance")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-appearance",
+    "fluent-dark"
+  );
+
+  const backgrounds = await page.evaluate(
+    () => window.__pstProviderBackgrounds ?? []
+  );
+  expect(backgrounds.length).toBeGreaterThan(0);
+  expect(backgrounds).not.toContain("rgb(243, 242, 241)");
+  await expect
+    .poll(async () =>
+      page
+        .locator(".fui-FluentProvider:not([data-portal-node])")
+        .evaluate((element) => getComputedStyle(element).backgroundColor)
+    )
+    .toBe("rgb(31, 31, 31)");
+});
+
+test("Settings switches to Fluent light and the choice survives reload", async ({
+  page,
+}) => {
+  await openSettings(page);
+  await page.getByRole("radio", { name: "Fluent light (preview)" }).check();
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-appearance",
+    "fluent-light"
+  );
+  await expect
+    .poll(async () =>
+      page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+    )
+    .toBe("rgb(245, 245, 245)");
+
+  await page.reload();
+  await expect(page.getByTestId("settings-appearance")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-appearance",
+    "fluent-light"
+  );
+  await expect(
+    page.getByRole("radio", { name: "Fluent light (preview)" })
+  ).toBeChecked();
+});
+
+test("Settings can switch back to Classic", async ({ page }) => {
+  await openSettings(page);
+  await page.getByRole("radio", { name: "Fluent dark (preview)" }).check();
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-appearance",
+    "fluent-dark"
+  );
+
+  await page.getByRole("radio", { name: "Classic" }).check();
+  await expect(page.locator("html")).toHaveAttribute("data-appearance", "classic");
+  await expect
+    .poll(async () =>
+      page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+    )
+    .toBe("rgb(62, 163, 165)");
+  await expect(page.getByRole("radio", { name: "Classic" })).toBeChecked();
+});
+
 test("blocked localStorage keeps Classic without errors", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => {

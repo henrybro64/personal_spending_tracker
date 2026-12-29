@@ -22,6 +22,11 @@ html[data-appearance="fluent-light"] {
   --font-display: "Segoe UI", "Segoe UI Web (West European)", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", sans-serif;
 }
 
+/* FluentProvider first paints the Classic theme. Cover that frame in preview. */
+html[data-appearance^="fluent"] .fui-FluentProvider:not([data-portal-node]) {
+  background-color: var(--page-surface) !important;
+}
+
 * {
   box-sizing: border-box;
 }

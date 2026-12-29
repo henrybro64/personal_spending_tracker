@@ -204,7 +204,7 @@ const useStyles = makeStyles({
   },
   card: {
     backgroundColor: tokens.colorNeutralBackground1,
-    boxShadow: "0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 28px rgba(0, 0, 0, 0.06)",
+    boxShadow: "var(--pst-card-shadow)",
     ...shorthands.border("1px", "solid", tokens.colorNeutralStroke2),
     ...shorthands.borderRadius(tokens.borderRadiusXLarge),
   },
