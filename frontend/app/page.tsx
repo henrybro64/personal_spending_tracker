@@ -75,6 +75,7 @@ import { useAppearance } from "./appearance-provider";
 import { CategoryTag } from "./dashboard-pilot/category-tag";
 import { DashboardPilotHeader } from "./dashboard-pilot/page-header";
 import { QuickFactsPanel } from "./dashboard-pilot/quick-facts-panel";
+import { filteredTransactionCount } from "./dashboard-pilot/quick-facts";
 import { useLocale } from "./locale-provider";
 import { translate, type MessageKey } from "./messages";
 import { UnconvertedTransactionsNotice } from "./unconverted-notice";
@@ -2301,7 +2302,10 @@ export default function HomePage() {
                 selectedMerchant={selectedMerchant}
                 statementCount={summary.number_of_statements}
                 timeRangeLabel={translate(locale, timeRangeMessageKey(timeRange))}
-                transactionCount={summary.number_of_transactions}
+                transactionCount={filteredTransactionCount(
+                  metrics?.selection_coverage,
+                  summary.number_of_transactions
+                )}
                 uploads={recentUploads}
                 uploadsReady={hasUploadsSnapshot}
               />

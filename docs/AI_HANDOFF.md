@@ -1,6 +1,6 @@
 # AI Agent Handoff
 
-_Last updated: 2026-12-29, after removing deprecated Next.js Link legacyBehavior for issue #109_
+_Last updated: 2026-12-29, after the Quick facts filtered count and e2e mock cleanup for issue #109_
 
 ## Task objective
 
@@ -21,8 +21,9 @@ described that work as uncommitted.
 
 ## Current status
 
-**Stage 1 and Stage 2 are committed and pushed.** The preview title actions now
-use plain Next.js Links. The owner asked to commit and push those fixes.
+**Stage 1 and Stage 2 are committed and pushed.** PR #111 is open. The Quick
+facts Transactions count now follows filters, and the e2e mocks were
+deduplicated. The owner asked to commit and push those fixes.
 
 Branch: `feat/issue-109-fluent-ui-pilot`
 
@@ -33,30 +34,34 @@ Pushed commits:
 - `2e71cda9` — Add the Fluent dashboard pilot layout without changing Classic (#109).
 - `349e87d4` — Fix Fluent dashboard overflow, links, and Quick facts review findings (#109).
 - `07231661` — Fix Fluent preview keyboard tags, metric sizing, and client links (#109).
+- `b00efb9a` — Replace deprecated preview action Links and stabilize the title-actions test (#109).
 
-Working tree after the Link `legacyBehavior` fix:
+Working tree after this fix:
 
-- Modified: `frontend/app/dashboard-pilot/page-header.tsx`,
-  `frontend/tests/e2e/appearance.spec.ts`, this file
+- Modified: `frontend/app/page.tsx`,
+  `frontend/app/dashboard-pilot/quick-facts.ts`,
+  `frontend/tests/quick-facts.test.ts`,
+  `frontend/tests/e2e/appearance.spec.ts`,
+  `frontend/tests/e2e/tablet-layout.spec.ts`,
+  `frontend/tests/e2e/support/dashboard.ts`, this file
 
 ## What this fix did
 
-Preview appearances only. Classic dashboard screenshots at 1440px and 390px
-still match the pre-fix Classic shots with **0 changed pixels**.
+Preview appearances only. Classic does not use the Quick facts panel.
 
-1. **Add spending** and **Batch import** are plain Next.js `<Link>` elements.
-   `legacyBehavior` and `passHref` are gone. Each link is styled with
-   `makeStyles` and Fluent tokens to match the previous medium button: 32px
-   high, 96px minimum width, 14px semibold text, 4px corners, the same
-   colors, hover and pressed states, and a `createFocusOutlineStyle` keyboard
-   outline. There is no Fluent `<Button>` inside the link and no
-   `router.push`. Client navigation, one Tab stop, and Cmd/Ctrl-click still
-   work.
-2. The title-actions e2e test now uses `test.setTimeout(120_000)` and a
-   30-second timeout on the `/data-entry` and `/batch-review` URL checks.
-3. A new e2e test opens the Fluent dark dashboard and fails if the console
-   logs an error containing `legacyBehavior`. Before the Link fix, that test
-   failed with Next.js's deprecation error.
+1. Quick facts **Transactions** now uses
+   `filteredTransactionCount(metrics.selection_coverage, summary.number_of_transactions)`,
+   which is `Math.round(selection_coverage * number_of_transactions)`. Missing,
+   NaN, or zero inputs return `0`, never `NaN`. It does not use
+   `sortedTransactions.length`.
+2. Unit tests cover 1649 total with 1, 7, 823 and 1649 matches, 0 matches, and
+   an empty dashboard.
+3. An e2e test changes the mock when the request has a search filter. Before
+   the count fix, the search still showed `1,649` instead of `7`.
+4. `tablet-layout.spec.ts` now imports `mockDashboardData` from
+   `support/dashboard.ts`. `mockEmptyDashboardData` and `mockReviewDashboard`
+   share `buildDashboardView`. The repeated client-navigation check in
+   `appearance.spec.ts` is `expectClientNavigation`.
 
 ## Testing (real results, 2026-12-29)
 
@@ -71,8 +76,8 @@ tsc exit: 0
 `npm run test:unit`
 
 ```
-# tests 57
-# pass 57
+# tests 58
+# pass 58
 # fail 0
 ```
 
@@ -86,14 +91,15 @@ tsc exit: 0
 `npm run test:e2e`
 
 ```
-Running 62 tests using 5 workers
-  62 passed (46.7s)
+Running 63 tests using 5 workers
+  63 passed (39.8s)
 ```
 
-Before the Link fix, the new console test failed with:
+Before the count fix, the new search e2e failed with:
 
 ```
-`legacyBehavior` is deprecated and will be removed in a future release.
+Expected: "7"
+Received: "1,649"
 ```
 
 ## Open items
@@ -104,6 +110,6 @@ Before the Link fix, the new console test failed with:
 
 ## Next steps
 
-1. Owner reviews the Link `legacyBehavior` fix on this branch.
-2. Do not open a PR unless asked.
+1. Owner reviews PR #111.
+2. Keep #109 open until the pilot decision is made.
 3. After the pilot: keep, adjust, or drop the preview layout.

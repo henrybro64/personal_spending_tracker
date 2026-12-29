@@ -40,6 +40,22 @@ export function formatQuickFactCount(
   return safeDisplayText(formatCount(value));
 }
 
+export function filteredTransactionCount(
+  selectionCoverage: unknown,
+  numberOfTransactions: unknown
+): number {
+  if (
+    !isFiniteNumber(selectionCoverage) ||
+    !isFiniteNumber(numberOfTransactions) ||
+    selectionCoverage <= 0 ||
+    numberOfTransactions <= 0
+  ) {
+    return 0;
+  }
+  const count = Math.round(selectionCoverage * numberOfTransactions);
+  return Number.isFinite(count) ? count : 0;
+}
+
 export function topCategoryFromBreakdown(
   breakdown:
     | Array<{ category?: unknown; total?: unknown }>

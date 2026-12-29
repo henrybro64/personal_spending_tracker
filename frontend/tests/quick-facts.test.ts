@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import {
   QUICK_FACTS_EMPTY,
+  filteredTransactionCount,
   formatQuickFactCount,
   formatQuickFactCurrency,
   newestUploadTimestamp,
@@ -58,4 +59,16 @@ test("quick facts pick the top category and newest upload", () => {
     formatQuickFactCurrency(-55.35, (amount) => `US$${amount}`),
     "US$-55.35"
   );
+});
+
+test("filtered transaction count uses coverage and never returns NaN", () => {
+  const total = 1649;
+  for (const matches of [1, 7, 823, 1649]) {
+    assert.equal(filteredTransactionCount(matches / total, total), matches);
+  }
+  assert.equal(filteredTransactionCount(0, total), 0);
+  assert.equal(filteredTransactionCount(undefined, undefined), 0);
+  assert.equal(filteredTransactionCount(Number.NaN, total), 0);
+  assert.equal(filteredTransactionCount(1, Number.NaN), 0);
+  assert.equal(filteredTransactionCount(0, 0), 0);
 });

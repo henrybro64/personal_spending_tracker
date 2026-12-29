@@ -3,6 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   mockDashboardData,
   mockEmptyDashboardData,
+  mockFilteredCountDashboard,
+  mockReviewDashboard,
 } from "./support/dashboard";
 import { countGridColumns, expectGridColumns } from "./support/layout";
 import { mockAuthenticatedSession } from "./support/session";
@@ -328,6 +330,28 @@ test("preview recovery card still appears while the dashboard is loading", async
   await expect(page.getByTestId("dashboard-metric-grid")).toBeVisible();
 });
 
+test("Quick facts Transactions count follows search filters", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("spending-tracker-appearance", "fluent-dark");
+  });
+  await mockAuthenticatedSession(page);
+  await mockFilteredCountDashboard(page);
+  await page.goto("/");
+  const facts = page.getByTestId("dashboard-quick-facts");
+  const transactionCount = facts
+    .getByText("Transactions", { exact: true })
+    .locator("xpath=following-sibling::*[1]");
+  await expect(transactionCount).toHaveText("1,649");
+
+  await page.getByPlaceholder("Merchant, category, date, amount").fill("OPENAI");
+  await expect(transactionCount).toHaveText("7");
+
+  await page.getByPlaceholder("Merchant, category, date, amount").fill("none");
+  await expect(transactionCount).toHaveText("0");
+});
+
 test("empty preview dashboard Quick facts stay free of NaN and undefined", async ({
   page,
 }) => {
@@ -345,85 +369,6 @@ test("empty preview dashboard Quick facts stay free of NaN and undefined", async
 });
 
 const reviewWidths = [1440, 1280, 1024, 768, 390] as const;
-
-async function mockReviewDashboard(page: Page) {
-  await page.route("**/api/uploads/recent?limit=6", async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ uploads: [] }),
-    });
-  });
-  await page.route("**/api/dashboard/view**", async (route) => {
-    const currency = new URL(route.request().url()).searchParams.get("currency") === "TWD"
-      ? "TWD"
-      : "USD";
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        active_currency: currency,
-        summary: {
-          total_spending: 501697.9,
-          number_of_transactions: 2,
-          average_transaction_amount: 250848.95,
-          number_of_statements: 2,
-          unconverted_transaction_count: 0,
-          statement_count_scope: "all_time",
-        },
-        unconverted_transactions: [],
-        sorted_transactions: [
-          {
-            date: "2025-04-21",
-            merchant: "ONLINE SHOP",
-            amount: 20,
-            category: "Shopping / Online Retail",
-            currency,
-            original_amount: 20,
-            original_currency: currency,
-            display_amount: 20,
-            display_currency: currency,
-            is_converted: false,
-          },
-          {
-            date: "2025-04-20",
-            merchant: "BANK",
-            amount: 5,
-            category: "Bank Fees / Interest",
-            currency,
-            original_amount: 5,
-            original_currency: currency,
-            display_amount: 5,
-            display_currency: currency,
-            is_converted: false,
-          },
-        ],
-        merchant_breakdown: [
-          { merchant: "ONLINE SHOP", total: 20, abs_total: 20 },
-          { merchant: "BANK", total: 5, abs_total: 5 },
-        ],
-        category_breakdown: [
-          { category: "Shopping / Online Retail", total: 20, share: 0.8 },
-          { category: "Bank Fees / Interest", total: 5, share: 0.2 },
-        ],
-        date_breakdown: [
-          { date: "2025-04-20", total: 5, abs_total: 5 },
-          { date: "2025-04-21", total: 20, abs_total: 20 },
-        ],
-        metrics: {
-          selection_net: 501697.9,
-          selection_spend: 501697.9,
-          selection_refunds: 16054332.8,
-          selection_average: 250848.95,
-          upload_net: 501697.9,
-          largest_transaction_amount: 501697.9,
-          selection_coverage: 1,
-          model_total_in_active_currency: 501697.9,
-        },
-      }),
-    });
-  });
-}
 
 async function openReviewDashboard(page: Page) {
   await page.addInitScript(() => {
@@ -592,50 +537,46 @@ test("preview title actions are single links with one Tab stop", async ({
   await page.keyboard.press("Tab");
   await expect(home).not.toBeFocused();
 
-  await page.evaluate(() => {
-    (window as Window & { __pstClientNav?: boolean }).__pstClientNav = true;
+  await expectClientNavigation(page, /\/data-entry$/, async () => {
+    await addSpending.click();
   });
-  await addSpending.click();
-  await expect(page).toHaveURL(/\/data-entry$/, { timeout: 30_000 });
-  expect(
-    await page.evaluate(
-      () => (window as Window & { __pstClientNav?: boolean }).__pstClientNav
-    )
-  ).toBe(true);
 
   await page.goBack();
   await expect(page.getByTestId("dashboard-breadcrumb")).toBeVisible();
-  await page.evaluate(() => {
-    (window as Window & { __pstClientNav?: boolean }).__pstClientNav = true;
+  await expectClientNavigation(page, /\/batch-review$/, async () => {
+    await page.getByRole("link", { name: "Batch import" }).click();
   });
-  await page.getByRole("link", { name: "Batch import" }).click();
-  await expect(page).toHaveURL(/\/batch-review$/, { timeout: 30_000 });
-  expect(
-    await page.evaluate(
-      () => (window as Window & { __pstClientNav?: boolean }).__pstClientNav
-    )
-  ).toBe(true);
 
   await page.goBack();
   await expect(page.getByTestId("dashboard-breadcrumb")).toBeVisible();
   await page.getByRole("link", { name: "Add spending" }).click();
   await expect(page).toHaveURL(/\/data-entry$/, { timeout: 30_000 });
+  await page.goBack();
+  await expect(page.getByTestId("dashboard-breadcrumb")).toBeVisible();
+  await expectClientNavigation(page, /\/$/, async () => {
+    await page
+      .getByTestId("dashboard-breadcrumb")
+      .getByRole("link", { name: "Personal Spending Tracker" })
+      .click();
+  });
+});
+
+async function expectClientNavigation(
+  page: Page,
+  url: RegExp,
+  navigate: () => Promise<void>
+) {
   await page.evaluate(() => {
     (window as Window & { __pstClientNav?: boolean }).__pstClientNav = true;
   });
-  await page.goBack();
-  await expect(page.getByTestId("dashboard-breadcrumb")).toBeVisible();
-  await page
-    .getByTestId("dashboard-breadcrumb")
-    .getByRole("link", { name: "Personal Spending Tracker" })
-    .click();
-  await expect(page).toHaveURL(/\/$/);
+  await navigate();
+  await expect(page).toHaveURL(url, { timeout: 30_000 });
   expect(
     await page.evaluate(
       () => (window as Window & { __pstClientNav?: boolean }).__pstClientNav
     )
   ).toBe(true);
-});
+}
 
 async function tabUntilFocused(
   page: Page,
