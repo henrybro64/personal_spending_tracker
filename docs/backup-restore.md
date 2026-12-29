@@ -7,9 +7,13 @@ Use logical backups before treating the tracker as a durable long-term system.
 - PostgreSQL schema and data (`pg_dump`)
 - Uploaded statement PDFs under `UPLOAD_DIR` (default `./storage` locally,
   `/app/uploads` in k3s)
+- k3s only: the batch-import volume `/app/batch` (statements, review state and
+  learned merchant rules)
 
-Batch-import SQLite review databases are not included by default. Re-run batch
-import or back up `/app/batch/data` separately if you rely on in-review runs.
+A local backup does not include batch-import data; copy `BATCH_DATA_DIR`
+yourself if you rely on in-review runs. No backup includes Kubernetes Secrets:
+without the original `LLM_SETTINGS_ENCRYPTION_KEY`, saved AI provider keys
+cannot be decrypted and must be entered again.
 
 ## Create a backup
 
@@ -25,18 +29,32 @@ KUBECTL='sudo k3s kubectl' ./scripts/backup-spending-tracker.sh --k3s
 ```
 
 Backups are written to `backups/<UTC-timestamp>/` with `postgres.sql`,
-`uploads.tar.gz`, and `manifest.json`.
+`uploads.tar.gz`, `manifest.json` and, for k3s, `batch.tar.gz`. A directory
+ending in `.partial` is unfinished and must not be used. Backups contain
+unencrypted financial data and are readable only by the user who made them. Copy
+them off the node: a backup on the same disk does not survive losing it.
 
 ## Restore
 
-Stop concurrent writes first (scale backend to zero or pause uploads), then:
+Local (stop the backend first):
 
 ```bash
 DATABASE_URL=postgresql://... UPLOAD_DIR=./storage \
   ./scripts/restore-spending-tracker.sh backups/<timestamp> --yes
 ```
 
-Restoring overwrites the target database and replaces files in `UPLOAD_DIR`.
+k3s (stops and restarts the backend itself, so expect a short outage):
+
+```bash
+KUBECTL='sudo k3s kubectl' \
+  ./scripts/restore-spending-tracker.sh --k3s backups/<timestamp>
+```
+
+Restoring replaces everything in the target database's `public` schema, in one
+transaction: if it fails, the old data stays. On k3s it then replaces the
+uploaded and batch files; locally it extracts over the files in `UPLOAD_DIR`
+without removing extra ones. Changes made after the backup are lost, so take a
+fresh backup first.
 
 ## Recovery expectations
 
