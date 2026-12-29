@@ -148,7 +148,7 @@ kubectl -n spending-tracker scale deployment/postgres --replicas=1
 
 **Brief database downtime on deploy:** because of `Recreate`, a deploy that changes the Postgres pod (image, probes, `POSTGRES_UID`, a new `IMAGE_PULL_SECRET`) stops Postgres before starting the new pod. Expect roughly 10–20 seconds of database downtime, during which the backend's `/ready` reports 503. A deploy that leaves the Postgres manifest unchanged does not restart it. `deploy-k3s.sh` waits up to `POSTGRES_ROLLOUT_TIMEOUT` (default `330s`, longer than the 5-minute startup probe) for Postgres to become ready.
 
-**Backups:** see [docs/backup-restore.md](../docs/backup-restore.md). Use `KUBECTL='sudo k3s kubectl' ./scripts/backup-spending-tracker.sh --k3s` before major upgrades.
+**Backups:** see [docs/backup-restore.md](../docs/backup-restore.md). Use `KUBECTL='sudo k3s kubectl' ./scripts/backup-spending-tracker.sh --k3s` before major upgrades. k3s backup and restore both stop the backend until they finish.
 
 **Password auth failed after changing `DB_PASSWORD`:** Postgres PVC keeps the old password. Delete the namespace and redeploy, or `ALTER USER` inside the Postgres pod.
 
