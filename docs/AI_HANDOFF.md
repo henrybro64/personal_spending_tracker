@@ -113,17 +113,28 @@ was not running, so the dashboard metric cards were not opened in the
 interactive browser. Playwright covered Classic layout, Fluent preview
 metrics, and both appearance reload tests.
 
+## Follow-up after PR #111: preview contrast and dropdown font
+
+Branch `fix/issue-109-preview-contrast`. Previews only; Classic is unchanged.
+
+- Merchant bars: `--pst-bar` and `--pst-bar-selected` in `providers.tsx`. Before,
+  Fluent dark bars were 2.8:1 on their track and a selected bar in Fluent light
+  was 1.2:1.
+- Fluent light category palette: darker blue and tan, so dots reach 3:1 on
+  `#fafafa`.
+- `<select>` now uses the page font in the previews. It was Arial.
+- Two e2e tests cover all of this and fail without the fixes.
+
+An axe run (not added to the repo) over all pages, including error, table and AI
+result states, found no text contrast failures in either preview.
+
 ## Open items
 
-- Not checked: DevTools rendered fonts on macOS/Windows.
-- Not checked: axe or measured contrast ratios for body text.
-- SonarCloud cannot re-analyze this PR until the organization is under the
-  50,000-line cap, or this analysis stays at or under 10,104 lines.
-- Do not merge or deploy unless asked.
+- Existing, also in Classic: several `<select>` elements have no accessible name.
+- Existing, also in Classic: in Batch Review at 1440px, the merchant field
+  overlaps the Bank column.
+- Rendered fonts on Windows were not checked in DevTools.
 
 ## Next steps
 
-1. Watch whether SonarCloud analysis of this push fails again on the line
-   cap.
-2. Keep #109 open until the pilot decision is made.
-3. After the pilot: keep, adjust, or drop the preview layout.
+1. Owner decides: keep, adjust, or drop the preview layout. Then close #109.

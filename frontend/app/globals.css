@@ -27,6 +27,11 @@ html[data-appearance^="fluent"] .fui-FluentProvider:not([data-portal-node]) {
   background-color: var(--page-surface) !important;
 }
 
+/* Browsers do not inherit fonts into <select>. */
+html[data-appearance^="fluent"] select {
+  font-family: var(--font-sans);
+}
+
 * {
   box-sizing: border-box;
 }
